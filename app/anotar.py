@@ -1,10 +1,11 @@
 """Herramienta de anotación: una reseña por pantalla, un botón por etiqueta.
 
-    python -m src.acuerdo exportar --n 100      # (una vez) genera la planilla ciega
-    streamlit run app/anotar.py
+    python -m src.acuerdo exportar --n 100      # planilla de revisión (lote 1)
+    python -m src.lote2 preparar                # planilla del lote 2
+    streamlit run app/anotar.py                 # elegir la planilla en la barra lateral
 
-Cada "Guardar y siguiente" escribe en data/anotaciones/revision_con_texto.csv, así que se
-puede cerrar y retomar cuando quieras.
+Cada "Guardar y siguiente" escribe en la planilla elegida (data/anotaciones/*_con_texto.csv),
+así que se puede cerrar y retomar cuando quieras.
 """
 from __future__ import annotations
 
@@ -15,8 +16,7 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.acuerdo import REV  # noqa: E402
-from src.config import ASPECTOS, ROOT  # noqa: E402
+from src.config import ASPECTOS, DATA_ANOT, ROOT  # noqa: E402
 
 ASP = list(ASPECTOS)
 OPCIONES = ["—", "pos", "neg", "neu"]
@@ -25,23 +25,27 @@ ETIQUETA = {"—": "— no menciona", "pos": "🟢 pos", "neg": "🔴 neg", "neu
 st.set_page_config(page_title="Anotar reseñas", page_icon="✍️", layout="centered")
 
 
-def cargar() -> pd.DataFrame:
-    df = pd.read_csv(REV, dtype=str, encoding="utf-8-sig").fillna("")
+def cargar(path: Path) -> pd.DataFrame:
+    df = pd.read_csv(path, dtype=str, encoding="utf-8-sig").fillna("")
     if "revisado" not in df:
         df["revisado"] = ""
     return df
 
 
 def guardar(df: pd.DataFrame) -> None:
-    df.to_csv(REV, index=False, encoding="utf-8-sig")
+    df.to_csv(st.session_state.planilla, index=False, encoding="utf-8-sig")
 
 
-if not REV.exists():
-    st.error("No existe la planilla. Corré primero: `python -m src.acuerdo exportar --n 100`")
+planillas = sorted(DATA_ANOT.glob("*_con_texto.csv"), key=lambda p: p.stat().st_mtime, reverse=True)
+if not planillas:
+    st.error("No hay planillas. Corré `python -m src.lote2 preparar` o `python -m src.acuerdo exportar`.")
     st.stop()
+with st.sidebar:
+    planilla = st.selectbox("Planilla", planillas, format_func=lambda p: p.stem.replace("_con_texto", ""))
 
-if "df" not in st.session_state:
-    st.session_state.df = cargar()
+if st.session_state.get("planilla") != planilla:          # primera vez o cambio de planilla
+    st.session_state.planilla = planilla
+    st.session_state.df = cargar(planilla)
     pendientes = st.session_state.df.index[st.session_state.df.revisado != "1"]
     st.session_state.i = int(pendientes[0]) if len(pendientes) else 0
 
