@@ -4,6 +4,8 @@
 - Polaridad: macro F1 pos/neg/neu sobre los aspectos que el gold marca como mencionados
   (aísla el paso 2 de los errores del paso 1).
 - Tuplas: micro F1 sobre pares (aspecto, polaridad); es la métrica end-to-end estándar.
+- Tuplas macro: el mismo F1 calculado por aspecto y promediado. El micro está dominado por
+  `calidad` (~2/3 de las tuplas); el macro le da el mismo peso a cada área del negocio.
 """
 from __future__ import annotations
 
@@ -19,13 +21,23 @@ def tuplas(df: pd.DataFrame) -> set[tuple[int, str, str]]:
     return {(i, a, v) for a in ASP for i, v in zip(range(len(df)), df[a].values) if v}
 
 
-def f1_tuplas(gold: pd.DataFrame, pred: pd.DataFrame) -> dict[str, float]:
-    g, p = tuplas(gold.reset_index(drop=True)), tuplas(pred.reset_index(drop=True))
+def _prf(g: set, p: set) -> tuple[float, float, float]:
     tp = len(g & p)
     prec = tp / len(p) if p else 0.0
     rec = tp / len(g) if g else 0.0
-    f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
-    return {"tuplas_precision": prec, "tuplas_recall": rec, "tuplas_f1": f1}
+    return prec, rec, (2 * prec * rec / (prec + rec) if prec + rec else 0.0)
+
+
+def f1_tuplas(gold: pd.DataFrame, pred: pd.DataFrame) -> dict[str, float]:
+    g, p = tuplas(gold.reset_index(drop=True)), tuplas(pred.reset_index(drop=True))
+    prec, rec, f1 = _prf(g, p)
+    por_aspecto = []
+    for a in ASP:                           # aspectos sin gold ni predicción no cuentan
+        ga, pa = {t for t in g if t[1] == a}, {t for t in p if t[1] == a}
+        if ga or pa:
+            por_aspecto.append(_prf(ga, pa)[2])
+    return {"tuplas_precision": prec, "tuplas_recall": rec, "tuplas_f1": f1,
+            "tuplas_f1_macro": sum(por_aspecto) / len(por_aspecto) if por_aspecto else 0.0}
 
 
 def evaluar(gold: pd.DataFrame, pred: pd.DataFrame, pred_pol: pd.DataFrame) -> dict[str, float]:

@@ -1,3 +1,3 @@
-modelo,det_f1_calidad,det_f1_precio,det_f1_envio,det_f1_atencion,det_f1_descripcion,det_f1_macro,pol_f1_macro,pol_acc,tuplas_precision,tuplas_recall,tuplas_f1,tuplas_f1_std,casos_tuplas_f1,casos_pol_acc,minutos
-BETO fine-tuned,0.943,0.913,0.775,0.222,0.444,0.659,0.66,0.78,0.707,0.666,0.686,0.03,0.375,0.545,3.4
-RoBERTuito fine-tuned,0.955,0.873,0.692,0.381,0.279,0.636,0.657,0.796,0.729,0.665,0.695,0.023,0.29,0.485,3.3
+modelo,det_f1_calidad,det_f1_precio,det_f1_envio,det_f1_atencion,det_f1_descripcion,det_f1_macro,pol_f1_macro,pol_acc,tuplas_precision,tuplas_recall,tuplas_f1,tuplas_f1_std,casos_tuplas_f1,casos_pol_acc,minutos,tuplas_f1_macro
+BETO fine-tuned,0.943,0.913,0.775,0.222,0.444,0.659,0.66,0.78,0.707,0.666,0.686,0.03,0.375,0.545,3.4,0.534
+RoBERTuito fine-tuned,0.955,0.873,0.692,0.381,0.279,0.636,0.657,0.796,0.729,0.665,0.695,0.023,0.29,0.485,3.3,0.52

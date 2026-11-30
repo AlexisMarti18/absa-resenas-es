@@ -45,6 +45,18 @@ CHECKPOINTS = {
 }
 NOMBRE = {"beto": "BETO fine-tuned", "robertuito": "RoBERTuito fine-tuned"}
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+OOF_DIR = MODELS / "oof"
+
+
+def decodificar(lg: np.ndarray) -> pd.DataFrame:
+    """Logits (n, aspectos, clases) -> etiquetas por argmax."""
+    return pd.DataFrame([[CLASES[k] for k in fila] for fila in lg.argmax(-1)], columns=ASP)
+
+
+def polaridad(lg: np.ndarray, mascara: np.ndarray) -> pd.DataFrame:
+    """Mejor clase entre pos/neg/neu para las celdas de la máscara (n, aspectos)."""
+    pol = lg[:, :, 1:].argmax(-1) + 1
+    return pd.DataFrame([[CLASES[k] if x else "" for k, x in zip(fp, fm)] for fp, fm in zip(pol, mascara)], columns=ASP)
 
 
 def fijar_semilla(seed: int = SEED) -> None:
@@ -59,6 +71,7 @@ class ParesABSA:
         self.nombre = NOMBRE[clave]
         self.epocas, self.lr, self.batch, self.max_len = epocas, lr, batch, max_len
         self.minusculas = "uncased" in self.ckpt
+        self.posproceso = None          # umbrales + regla (src/posproceso.py); solo al cargar un modelo guardado
 
     # ---------- datos ----------
     def _pares(self, textos):
@@ -124,13 +137,16 @@ class ParesABSA:
         return torch.cat(out).numpy().reshape(len(textos), len(ASP), len(CLASES))
 
     def predict(self, textos) -> pd.DataFrame:
-        idx = self.logits(textos).argmax(-1)
-        return pd.DataFrame([[CLASES[k] for k in fila] for fila in idx], columns=ASP)
+        textos = list(textos)
+        if self.posproceso is None:
+            return decodificar(self.logits(textos))
+        from src import posproceso as pp
+        u = np.array([self.posproceso["umbrales"][a] for a in ASP])
+        return pp.decodificar(pp.softmax(self.logits(textos)), u, pp.regla_atencion(textos),
+                              self.posproceso["regla_atencion"])
 
     def predict_polaridad(self, textos, mencionados: pd.DataFrame) -> pd.DataFrame:
-        pol = self.logits(textos)[:, :, 1:].argmax(-1) + 1            # mejor clase entre pos/neg/neu
-        m = mencionados[ASP].values != ""
-        return pd.DataFrame([[CLASES[k] if x else "" for k, x in zip(fp, fm)] for fp, fm in zip(pol, m)], columns=ASP)
+        return polaridad(self.logits(textos), mencionados[ASP].values != "")
 
     def guardar(self, carpeta) -> None:
         self.model.save_pretrained(carpeta); self.tok.save_pretrained(carpeta)
@@ -145,6 +161,8 @@ class ParesABSA:
         m.tok = AutoTokenizer.from_pretrained(carpeta)
         m.model = AutoModelForSequenceClassification.from_pretrained(carpeta).to(DEVICE)
         m._limitar_largo()
+        if (carpeta / "posproceso.json").exists():
+            m.posproceso = json.load(open(carpeta / "posproceso.json", encoding="utf-8"))
         return m
 
     def liberar(self) -> None:
@@ -168,11 +186,13 @@ def main(claves: list[str], epocas: int, n_folds_usar: int) -> None:
         folds = []
         skf = StratifiedKFold(N_FOLDS, shuffle=True, random_state=SEED)
         evaluadas = []
+        oof = np.full((len(df), len(ASP), len(CLASES)), np.nan, dtype=np.float32)   # logits out-of-fold
         for k, (tr, te) in enumerate(skf.split(df, estrato(df))):
             if k >= n_folds_usar:
                 break
             m = ParesABSA(clave, epocas=epocas).fit(df.texto.iloc[tr], df.iloc[tr])
-            p = m.predict(df.texto.iloc[te]); pp = m.predict_polaridad(df.texto.iloc[te], df.iloc[te])
+            lg = m.logits(df.texto.iloc[te]); oof[te] = lg
+            p = decodificar(lg); pp = polaridad(lg, df.iloc[te][ASP].values != "")
             pred.iloc[te], pred_pol.iloc[te] = p.values, pp.values
             folds.append(evaluar(df.iloc[te], p, pp)); evaluadas.extend(te)
             print(f"  {clave} fold {k + 1}: tuplas F1 {folds[-1]['tuplas_f1']:.3f}  ({time.time() - t0:.0f}s)")
@@ -184,8 +204,11 @@ def main(claves: list[str], epocas: int, n_folds_usar: int) -> None:
 
         if n_folds_usar >= N_FOLDS:                 # corrida completa: entrenar con todo, casos difíciles y guardar
             m = ParesABSA(clave, epocas=epocas).fit(df.texto, df)
-            pc = m.predict(casos.texto)
-            rc = evaluar(casos, pc, m.predict_polaridad(casos.texto, casos))
+            lg_casos = m.logits(casos.texto)
+            pc = decodificar(lg_casos)
+            rc = evaluar(casos, pc, polaridad(lg_casos, casos[ASP].values != ""))
+            OOF_DIR.mkdir(parents=True, exist_ok=True)       # para src/posproceso.py (umbrales, híbrido)
+            np.save(OOF_DIR / f"{clave}_oof.npy", oof); np.save(OOF_DIR / f"{clave}_casos.npy", lg_casos)
             fila.update({"casos_tuplas_f1": round(rc["tuplas_f1"], 3), "casos_pol_acc": round(rc["pol_acc"], 3)})
             casos_pred[NOMBRE[clave]] = pc.apply(lambda r: " ".join(f"{a}:{v}" for a, v in r.items() if v), axis=1)
             carpeta = MODELS / "finetuned" / clave

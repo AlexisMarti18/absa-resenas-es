@@ -33,6 +33,8 @@ def test_f1_tuplas():
     r = f1_tuplas(gold, pred)
     assert r["tuplas_precision"] == pytest.approx(1 / 3)
     assert r["tuplas_recall"] == pytest.approx(1 / 2)
+    # macro: calidad F1=1, envio F1=0, precio F1=0 (atencion y descripcion no cuentan)
+    assert r["tuplas_f1_macro"] == pytest.approx(1 / 3)
 
 
 def test_evaluar_prediccion_perfecta():
