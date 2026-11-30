@@ -11,7 +11,7 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.config import ASPECTOS  # noqa: E402
+from src.config import ASPECTOS, MODELS  # noqa: E402
 from src.datos import cargar_anotado, cargar_split  # noqa: E402
 from src.modelos import ClasificadorABSA, SbertRep, TfidfRep  # noqa: E402
 
@@ -22,8 +22,15 @@ COLORES = {"pos": "#2a9d8f", "neu": "#c9ccd1", "neg": "#e76f51"}
 st.set_page_config(page_title="Reseñas por aspecto", page_icon="🛒", layout="wide")
 
 
-@st.cache_resource(show_spinner="Entrenando el modelo con las 500 reseñas anotadas…")
+AJUSTADOS = {"RoBERTuito fine-tuned": "robertuito", "BETO fine-tuned": "beto"}
+DISPONIBLES = [n for n, c in AJUSTADOS.items() if (MODELS / "finetuned" / c / "absa_config.json").exists()]
+
+
+@st.cache_resource(show_spinner="Preparando el modelo…")
 def modelo(rep: str):
+    if rep in AJUSTADOS:
+        from src.finetune import ParesABSA
+        return ParesABSA.cargar(MODELS / "finetuned" / AJUSTADOS[rep])
     df = cargar_anotado()
     return ClasificadorABSA(SbertRep if rep == "SBERT" else TfidfRep).fit(df.texto, df)
 
@@ -46,7 +53,9 @@ st.caption("Análisis de sentimiento por aspecto para reseñas de e-commerce en 
            "calidad · precio · envío · atención · descripción")
 
 with st.sidebar:
-    rep = st.radio("Modelo", ["TF-IDF", "SBERT"], help="TF-IDF es instantáneo; SBERT descarga un modelo de ~470 MB la primera vez.")
+    rep = st.radio("Modelo", DISPONIBLES + ["TF-IDF", "SBERT"],
+                   help="Los fine-tuned se generan con `python -m src.finetune`. TF-IDF es instantáneo; "
+                        "SBERT descarga un modelo de ~470 MB la primera vez.")
     st.markdown("**Aspectos**")
     for a, desc in ASPECTOS.items():
         st.markdown(f"- **{a}**: {desc}")

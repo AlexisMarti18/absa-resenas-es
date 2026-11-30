@@ -44,43 +44,52 @@ En los otros 5 casos se mantuvo el criterio del LLM, y cada decisión quedó reg
 
 **Efecto en el modelo:** con las etiquetas más consistentes, el F1 de tuplas de TF-IDF pasó de 0,588 ± 0,06 a **0,632 ± 0,03**, con la mitad de varianza entre folds. (No es una comparación exacta, porque cambió el gold, pero muestra que los datos limpios valen tanto como un mejor modelo.)
 
-## Resultados (línea base)
+## Resultados
 
-Validación cruzada de 5 folds, estratificada por el aspecto más raro de cada reseña:
+Validación cruzada de 5 folds sobre las 500 reseñas. Los folds son los mismos para todos los modelos y están estratificados por el aspecto más raro de cada reseña:
 
 | Modelo | F1 detección (macro) | F1 polaridad (macro) | **F1 tuplas** | F1 tuplas, casos difíciles |
 |---|---:|---:|---:|---:|
 | Reglas con palabras clave | 0.630 | 0.372 | 0.387 ± 0.03 | 0.386 |
-| TF-IDF (palabras + caracteres) + Reg. logística | **0.703** | 0.543 | **0.632 ± 0.03** | 0.448 |
-| SBERT multilingüe + Reg. logística | 0.607 | **0.578** | 0.546 ± 0.03 | **0.459** |
+| TF-IDF (palabras + caracteres) + Reg. logística | **0.703** | 0.543 | 0.632 ± 0.03 | 0.448 |
+| SBERT multilingüe + Reg. logística | 0.607 | 0.578 | 0.546 ± 0.03 | **0.459** |
+| BETO fine-tuned (pares aspecto–reseña) | 0.659 | **0.660** | 0.686 ± 0.03 | 0.375 |
+| RoBERTuito fine-tuned (pares aspecto–reseña) | 0.636 | 0.657 | **0.695 ± 0.02** | 0.290 |
 
 - **Detección:** ¿el aspecto se menciona? Es un F1 binario por aspecto, promediado.
 - **Polaridad:** pos/neg/neu sobre los aspectos que sí se mencionan. Mide el segundo paso aislado de los errores del primero.
 - **Tuplas:** micro F1 sobre pares (aspecto, polaridad). Es la métrica de punta a punta.
 
+**Cómo se ajustaron los transformers:** cada reseña se convierte en 5 pares `(pregunta sobre el aspecto, reseña)` y el modelo clasifica cada par en 4 clases: ausente, pos, neg o neu. Así un solo modelo resuelve la detección y la polaridad, y puede atender a la parte de la reseña que habla del aspecto consultado. Los folds se arman **por reseña**: los 5 pares de una reseña nunca quedan repartidos entre entrenamiento y evaluación. Hiperparámetros: 5 épocas, lr 3e-5, batch 16, pesos de clase ∝ 1/√frecuencia. Cada fold tarda unos 30 segundos en una RTX 3080 Ti ([src/finetune.py](src/finetune.py)).
+
 ![F1 de detección por aspecto](reports/figuras/det_f1_por_aspecto.png)
 
 **Qué muestran los números:**
-1. **Los aspectos raros son el cuello de botella.** `atencion` aparece en solo 29 reseñas y la regresión logística llega a F1 ≈ 0,57. Ahí las reglas le ganan, porque "vendedor", "devolución" y "garantía" son señales muy claras.
-2. **SBERT entiende mejor la polaridad pero detecta peor los aspectos.** Un embedding de la oración entera "promedia" la reseña, mientras que TF-IDF conserva la palabra exacta ("envío", "talla").
-3. **Hay un sesgo hacia el aspecto mayoritario.** Como `calidad` está en el 87 % de las reseñas, el modelo la predice incluso en reseñas genéricas ("Lo recomiendo totalmentee" → calidad: pos).
-4. **Ironía y contraste siguen sin resolverse.** "La relación precio calidad es inmejorable... si te gusta tirar la plata" sale como precio: pos con TF-IDF. Las predicciones de cada modelo están en [reports/casos_dificiles_pred.csv](reports/casos_dificiles_pred.csv).
+1. **El fine-tuning gana donde importa:** el F1 de tuplas pasa de 0,63 (TF-IDF) a 0,70 (RoBERTuito), y la polaridad de 0,54 a 0,66. El modelo entiende mejor *qué* se dice de *cada* aspecto: en "Funciona de diez, aunque el envío tardó", TF-IDF no detecta el envío, y BETO acierta calidad pos y envío neg.
+2. **Pero con pocos ejemplos, el transformer no alcanza.** En `atencion` (29 reseñas), BETO cae a F1 0,22 y las reglas llegan a 0,65: "vendedor", "devolución" y "garantía" son señales que una regla capta con cero ejemplos. Un sistema híbrido (reglas para los aspectos raros, transformer para el resto) es el siguiente paso natural.
+3. **Mejorar en validación cruzada no implica generalizar.** En los 26 casos difíciles, escritos a mano con ironía y modismos rioplatenses, los modelos ajustados quedan **por debajo** de TF-IDF (0,29–0,38 contra 0,45). "¡Qué maravilla! Se rompió al segundo día" sale como calidad pos. El corpus es de Amazon España y casi no tiene ironía, así que el modelo aprendió la distribución del corpus y no el fenómeno. (Son solo 26 frases, por lo que la estimación es ruidosa, pero la dirección es clara.)
+4. **Hay un sesgo hacia el aspecto mayoritario.** Como `calidad` está en el 87 % de las reseñas, todos los modelos la predicen incluso en reseñas genéricas ("Lo recomiendo totalmentee" → calidad: pos).
+
+Las predicciones de cada modelo sobre los casos difíciles están en [reports/casos_dificiles_pred.csv](reports/casos_dificiles_pred.csv).
 
 ## Cómo correrlo
 
 ```bash
 python -m venv .venv && .venv/Scripts/activate        # Linux/Mac: source .venv/bin/activate
-pip install torch --index-url https://download.pytorch.org/whl/cpu
+# PyTorch: con GPU NVIDIA usá el índice CUDA que corresponda a tu driver (ej. cu128); sin GPU, el de CPU
+pip install torch --index-url https://download.pytorch.org/whl/cu128   # o .../whl/cpu
 pip install -r requirements.txt
 
 python -m src.datos          # descarga el corpus (~45 MB) a data/raw/
 python -m src.eda            # reports/eda.md + figura
-python -m src.baseline       # tabla de resultados + figura (--rapido para saltear SBERT)
+python -m src.baseline       # líneas base (--rapido para saltear SBERT)
+python -m src.finetune       # BETO y RoBERTuito (GPU: ~10 min en una RTX 3080 Ti; CPU: horas)
+python -m src.reporte        # tabla conjunta reports/resultados.md + figura
 pytest -q                    # tests
 streamlit run app/streamlit_app.py
 ```
 
-La app tiene dos pestañas: una analiza una sola reseña y la otra arma un dashboard a partir de un CSV (columna `texto`) o de una muestra del dataset.
+La app tiene dos pestañas: una analiza una sola reseña y la otra arma un dashboard a partir de un CSV (columna `texto`) o de una muestra del dataset. Si corriste `src.finetune`, en la barra lateral aparecen también los modelos ajustados (se guardan en `models/`, que no se versiona).
 
 ## Estructura
 
@@ -100,7 +109,9 @@ La app tiene dos pestañas: una analiza una sola reseña y la otra arma un dashb
 │   ├── modelos.py              reglas, TF-IDF, SBERT
 │   ├── evaluacion.py           métricas de detección, polaridad y tuplas
 │   ├── eda.py
-│   └── baseline.py
+│   ├── baseline.py             reglas, TF-IDF y SBERT con CV
+│   ├── finetune.py             BETO / RoBERTuito (pares aspecto–reseña)
+│   └── reporte.py              tabla conjunta + figura
 └── tests/
 ```
 
@@ -108,7 +119,9 @@ La app tiene dos pestañas: una analiza una sola reseña y la otra arma un dashb
 
 - [x] **Revisión humana:** revisión ciega de 100 reseñas, kappa por aspecto y guía v2.
 - [ ] **Más datos en los aspectos raros:** anotar unas 150 reseñas más, elegidas con *active learning* (las de menor confianza del modelo).
-- [ ] **Fine-tuning de un transformer en español** (BETO / RoBERTuito) con una entrada por par: `[aspecto] [SEP] reseña`.
+- [x] **Fine-tuning de BETO y RoBERTuito** como clasificación de pares aspecto–reseña.
+- [ ] **Sistema híbrido:** reglas para `atencion` + transformer para el resto.
+- [ ] **Robustez:** aumentar los datos con ironía y variantes rioplatenses; promediar varias semillas.
 - [ ] **LLM sin entrenar:** comparar F1, costo y latencia contra el modelo ajustado.
 - [ ] **Deploy** de la app en un Hugging Face Space.
 
