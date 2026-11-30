@@ -6,7 +6,7 @@ No me arrepiento para nada de la compra.,,sin aspecto explícito,,calidad:neg,pr
 "Funciona de diez, aunque el envío tardó un poco.",calidad:pos envio:neg,contraste entre aspectos,calidad:pos envio:pos,calidad:pos,envio:neg descripcion:neg
 Un lujo: llegó roto y nadie me responde los mensajes.,envio:neg atencion:neg,ironía + dos aspectos,calidad:neg envio:neg atencion:neg,calidad:neg envio:neg,envio:neg atencion:neg
 "Ni fu ni fa, hace lo justo y nada más.",calidad:neu,modismo,,calidad:neg,
-Lo compré con miedo pero la verdad que anda bárbaro.,calidad:pos,modismo rioplatense,,calidad:neg,
+Lo compré con miedo pero la verdad que anda bárbaro.,calidad:pos,modismo rioplatense,,calidad:neg descripcion:neg,descripcion:neg
 La relación precio calidad es inmejorable... si te gusta tirar la plata.,precio:neg,ironía,calidad:pos precio:pos,calidad:pos precio:pos,calidad:neg precio:neg
 "Excelente presentación y la caja muy linda, lástima que no funciona.",calidad:neg envio:pos,palabras positivas + defecto,calidad:pos envio:pos,calidad:neg,calidad:pos envio:neg
 Nunca tuve un problema con el producto en todo el año.,calidad:pos,negación de palabra negativa,,calidad:pos envio:neg,calidad:pos envio:pos
@@ -15,13 +15,13 @@ Pensé que iba a ser una estafa y resultó ser una joya.,calidad:pos,palabra neg
 Lo recomiendo totalmentee.,,error ortográfico sin aspecto,,calidad:pos,calidad:pos
 Barato y se nota: a la semana dejó de andar.,calidad:neg precio:neu,precio con valoración ambigua,precio:pos,calidad:neg,calidad:neg
 Llegó en dos días pero no es el color que pedí.,envio:pos descripcion:neg,contraste entre aspectos,envio:pos descripcion:pos,envio:neg descripcion:neg,envio:neg descripcion:neg
-"Pedí talle M y me mandaron un S, el vendedor me cambió la prenda enseguida.",atencion:pos descripcion:neg,descripción vs atención,atencion:pos,atencion:neg descripcion:neg,envio:neg atencion:neg descripcion:neg
-"Caro para lo que es, aunque la calidad es buena.",calidad:pos precio:neg,contraste precio/calidad,calidad:pos precio:pos,calidad:pos precio:pos,calidad:neu precio:pos
-Le faltaban dos tornillos y nadie respondió mis reclamos.,atencion:neg descripcion:neg,piezas faltantes + posventa,atencion:neg descripcion:neg,calidad:pos,atencion:neg
+"Pedí talle M y me mandaron un S, el vendedor me cambió la prenda enseguida.",atencion:pos descripcion:neg,descripción vs atención,atencion:pos,atencion:neg,envio:neg atencion:neg descripcion:neg
+"Caro para lo que es, aunque la calidad es buena.",calidad:pos precio:neg,contraste precio/calidad,calidad:pos precio:pos,calidad:pos precio:pos,calidad:pos precio:pos
+Le faltaban dos tornillos y nadie respondió mis reclamos.,atencion:neg descripcion:neg,piezas faltantes + posventa,atencion:neg descripcion:neg,calidad:pos,calidad:neg atencion:neg
 "Todavía estoy esperando que llegue, ya pasó un mes.",envio:neg,queja sin palabras negativas,,,envio:neg
 No está mal por el precio que tiene.,precio:pos,negación + precio,precio:neg,precio:pos,calidad:pos precio:pos
-"Tal cual la foto, y encima vino muy bien embalado.",envio:pos descripcion:pos,dos aspectos positivos,envio:pos descripcion:pos,calidad:pos envio:pos descripcion:pos,calidad:pos envio:pos descripcion:pos
-"La garantía no me sirvió de nada, me dieron vueltas tres semanas.",atencion:neg,posventa sin palabras clave,atencion:pos,calidad:neg atencion:neg,envio:neg
-Lo devolví porque no prendía.,calidad:neg,devolución por falla (regla 2),atencion:neg,calidad:neg,atencion:neg
-"Muy buena compra, la volvería a hacer.",,valoración general sin aspecto,,calidad:pos,precio:pos atencion:pos descripcion:neg
+"Tal cual la foto, y encima vino muy bien embalado.",envio:pos descripcion:pos,dos aspectos positivos,envio:pos descripcion:pos,calidad:pos envio:pos descripcion:pos,envio:pos descripcion:pos
+"La garantía no me sirvió de nada, me dieron vueltas tres semanas.",atencion:neg,posventa sin palabras clave,atencion:pos,calidad:neg atencion:neg,calidad:neg envio:neg
+Lo devolví porque no prendía.,calidad:neg,devolución por falla (regla 2),atencion:neg,calidad:neg,atencion:neg descripcion:neg
+"Muy buena compra, la volvería a hacer.",,valoración general sin aspecto,,calidad:pos,precio:pos atencion:pos
 "La tela es finita, parece de papel, pero por dos mangos qué querés.",calidad:neg precio:neu,coloquial + contraste,,calidad:neu,calidad:neg descripcion:neg

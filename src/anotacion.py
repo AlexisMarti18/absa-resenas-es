@@ -1,4 +1,4 @@
-"""Convierte la anotación compacta a data/anotaciones/etiquetas.csv (solo ids + etiquetas).
+"""Convierte la anotación compacta del LLM a data/anotaciones/etiquetas_llm.csv (solo ids + etiquetas).
 
 Formato compacto (una línea por reseña, índice = fila de a_anotar.csv):
     17 c- p+ e=        c=calidad p=precio e=envio a=atencion d=descripcion; + pos, - neg, = neu
@@ -44,8 +44,8 @@ def main() -> None:
     for i, r in muestra.iterrows():
         filas.append({"id": r.id, **{a: anot[i].get(a, "") for a in ASPECTOS}, "anotador": "llm"})
     df = pd.DataFrame(filas)
-    df.to_csv(DATA_ANOT / "etiquetas.csv", index=False)
-    print(f"{len(df)} filas -> etiquetas.csv")
+    df.drop(columns="anotador").to_csv(DATA_ANOT / "etiquetas_llm.csv", index=False)
+    print(f"{len(df)} filas -> etiquetas_llm.csv (luego: python -m src.acuerdo adjudicar)")
     print(df[list(ASPECTOS)].replace("", "—").apply(pd.Series.value_counts).fillna(0).astype(int))
 
 

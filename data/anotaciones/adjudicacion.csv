@@ -1,0 +1,6 @@
+id,aspecto,humano,llm,final,motivo
+es_0533021,descripcion,neg,neu,neu,"""dudo de su supuesta capacidad"": duda, no confirma que no coincida"
+es_0642291,descripcion,pos,,,"""el tamaño está bien"" sin referencia a la publicación: no es descripción (regla de talla)"
+es_0692106,atencion,neg,,,"mandar otro número es producto equivocado: descripción, no trato del vendedor (regla 4)"
+es_0692106,descripcion,,neg,neg,"mandar otro número es producto equivocado (regla 4)"
+es_0839164,envio,pos,neg,neg,"""llegó un día después de lo esperado"": demora"
