@@ -19,6 +19,8 @@ En la literatura, la tarea se llama *aspect-category sentiment analysis* (ACSA).
 
 **Por qué no alcanza con las estrellas:** el 8 % de las reseñas de 4–5 ★ critica algún aspecto, y el 12 % de las de 1–2 ★ elogia alguno ([EDA](reports/eda.md)).
 
+> 📖 **¿Cómo funciona por dentro?** Qué datos se usan para entrenar y cuáles para evaluar, cómo es la validación cruzada y cómo aprende el modelo, con diagramas: [docs/como_funciona.md](docs/como_funciona.md).
+
 ## Datos
 
 - **Corpus:** [`SetFit/amazon_reviews_multi_es`](https://huggingface.co/datasets/SetFit/amazon_reviews_multi_es), con 210.000 reseñas reales de Amazon en español.
