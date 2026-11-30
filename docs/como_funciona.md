@@ -1,6 +1,6 @@
 # Cómo funciona: de las reseñas al modelo
 
-Este documento explica, paso a paso y con diagramas, qué se hace con los datos: de dónde salen las etiquetas, qué parte se usa para **entrenar**, qué parte para **evaluar**, y cómo aprende el modelo.
+Este documento explica, paso a paso y con diagramas, qué se hace con los datos: de dónde salen las etiquetas, qué parte se usa para **entrenar**, qué parte para **evaluar**, qué es cada modelo de la tabla y cómo aprende.
 
 ---
 
@@ -77,7 +77,79 @@ Después de las 5 rondas, para la **app** se entrena un último modelo con **las
 
 ---
 
-## 4. Cómo "ve" una reseña el modelo
+## 4. Los modelos que se comparan
+
+La tabla del README compara cinco enfoques. Se diferencian en **dos cosas**:
+
+1. **Cuánto saben de antemano.** Algunos llegan sin saber nada de español; otros fueron pre-entrenados por otros equipos con millones de textos.
+2. **Qué parte se entrena con nuestras reseñas.** Puede no entrenarse nada, solo un clasificador chico al final, o el modelo entero (*fine-tuning*).
+
+```mermaid
+flowchart LR
+    subgraph R["Reglas"]
+        R1["Reseña"] --> R2["Buscar palabras clave<br/>escritas a mano"] --> R3["Aspectos"]
+    end
+    subgraph T["TF-IDF + Reg. logística"]
+        T1["Reseña"] --> T2["TF-IDF<br/>cuenta palabras"] --> T3["Reg. logística<br/>🔧 se entrena"] --> T4["Aspectos"]
+    end
+    subgraph S["SBERT + Reg. logística"]
+        S1["Reseña"] --> S2["SBERT<br/>🧊 pre-entrenado, congelado"] --> S3["Reg. logística<br/>🔧 se entrena"] --> S4["Aspectos"]
+    end
+    subgraph B["BETO / RoBERTuito fine-tuned"]
+        B1["Pregunta + reseña"] --> B2["Transformer completo<br/>🔧 se re-entrena todo"] --> B3["Aspectos"]
+    end
+```
+
+🧊 = viene entrenado por otros y **no** se toca · 🔧 = se entrena con nuestras reseñas
+
+### Reglas con palabras clave: sin entrenamiento
+
+- **Qué es:** listas de palabras escritas a mano. Si la reseña dice "vendedor", "devolución" o "garantía", se marca atención. La polaridad sale de contar palabras positivas ("bien", "perfecto") contra negativas ("roto", "fatal").
+- **Qué se entrena:** nada. Es la línea base: lo que haría cualquiera sin saber de *machine learning*.
+- **Para qué sirve:** es el piso que cualquier modelo tiene que superar. También muestra algo útil: con cero ejemplos, una buena regla puede ganarle a un modelo que tiene muy pocos (pasa con atención).
+
+### TF-IDF + regresión logística: aprendizaje "clásico", desde cero
+
+- **TF-IDF** convierte cada reseña en una lista de números: **qué palabras aparecen y cuánto pesan**. Las palabras frecuentes en una reseña pero raras en el resto ("envío", "talla") pesan más que las comunes ("el", "muy"). También usa pedazos de palabras (3 a 5 letras), lo que lo hace tolerante a errores de tipeo como "totalmentee". **No entiende significado**: "barato" y "económico" son, para TF-IDF, palabras sin relación.
+- **Regresión logística:** un clasificador simple que aprende **cuánto pesa cada palabra para cada aspecto**. Por ejemplo, aprende que "llegó" y "paquete" empujan hacia `envio`. Se entrenan 6: uno por aspecto (¿se menciona?) y uno para la polaridad.
+- **Qué se entrena:** todo, desde cero, **solo con nuestras reseñas**. No trae conocimiento previo del idioma.
+- **Costo:** segundos, en cualquier computadora.
+
+### SBERT + regresión logística: conocimiento prestado, sin tocarlo
+
+- **SBERT** (*Sentence-BERT*, en este caso [`paraphrase-multilingual-MiniLM-L12-v2`](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)) es una red neuronal que **otro equipo ya entrenó** con millones de pares de frases en muchos idiomas. Convierte una reseña entera en un vector de 384 números que **representa su significado**: dos reseñas que dicen lo mismo con otras palabras quedan cerca.
+- **Qué se entrena:** solo la regresión logística de arriba. SBERT queda **congelado**: lo usamos como un "traductor de texto a números" que ya viene hecho. A esto se le llama *transfer learning* sin fine-tuning, o *feature extraction*.
+- **Por qué rinde menos en detección:** resume la reseña entera en **un solo vector**. "Funciona de diez, aunque el envío tardó" queda como un promedio de las dos ideas, y la mención al envío se diluye.
+- **Costo:** un par de minutos, sin GPU.
+
+### BETO y RoBERTuito fine-tuned: acá entra el fine-tuning
+
+- **Qué son:** *transformers* de unos 110 millones de parámetros, **pre-entrenados en español** por otros equipos. [BETO](https://huggingface.co/dccuchile/bert-base-spanish-wwm-cased) (Universidad de Chile) aprendió con un corpus grande de textos en español; [RoBERTuito](https://huggingface.co/pysentimiento/robertuito-base-uncased) (equipo de pysentimiento), con millones de tweets en español. En ese pre-entrenamiento aprendieron cómo funciona el idioma completando palabras tapadas, no a clasificar reseñas.
+- **Qué es el fine-tuning:** les agregamos una "cabeza" de clasificación (4 salidas: ausente, pos, neg, neu) y **seguimos entrenando el modelo completo**, los 110 millones de parámetros, con nuestros pares `(pregunta, reseña)` (sección 5). Arranca sabiendo español y termina especializado en nuestra tarea.
+- **Por qué rinde más:** a diferencia de SBERT, recibe la pregunta ("¿envío?") junto con la reseña y puede **atender a la parte del texto que importa** para esa pregunta.
+- **Costo:** necesita GPU. En la RTX 3080 Ti, unos 30 segundos por ronda; sin GPU, horas.
+
+### El híbrido: BETO fine-tuned + dos ajustes
+
+No es un modelo nuevo: es **BETO fine-tuned** con dos correcciones aplicadas sobre su salida, umbrales por aspecto y la regla de atención (sección 7). No se entrena nada extra.
+
+### Comparación lado a lado
+
+| | Reglas | TF-IDF + RL | SBERT + RL | BETO / RoBERTuito fine-tuned |
+|---|:---:|:---:|:---:|:---:|
+| ¿Trae conocimiento previo del español? | ❌ | ❌ | ✅ (congelado) | ✅ |
+| ¿Qué se entrena con nuestras reseñas? | nada | todo (es chico) | solo la RL final | **el modelo entero** |
+| ¿Entiende sinónimos y paráfrasis? | ❌ | ❌ | ✅ | ✅ |
+| ¿Puede fijarse en el aspecto consultado? | ✅ (por palabra) | ❌ | ❌ | ✅ |
+| Parámetros que se ajustan | 0 | cientos de miles (un peso por palabra y aspecto) | ~10.000 | ~110 millones |
+| Tiempo de entrenamiento | 0 | segundos | ~1–2 min | ~30 s por ronda con GPU |
+| Archivo del código | [modelos.py](../src/modelos.py) | [modelos.py](../src/modelos.py) | [modelos.py](../src/modelos.py) | [finetune.py](../src/finetune.py) |
+
+> **En una frase:** las reglas no aprenden; TF-IDF aprende desde cero solo con nuestras reseñas; SBERT usa conocimiento prestado sin modificarlo; y el fine-tuning toma un modelo que ya sabe español y lo **re-entrena entero** para nuestra tarea.
+
+---
+
+## 5. Cómo "ve" una reseña el modelo
 
 El modelo no lee la reseña una sola vez. Se le hacen **5 preguntas**, una por aspecto, y para cada una elige entre 4 respuestas:
 
@@ -95,7 +167,7 @@ Por eso, por cada reseña hay **5 ejemplos de entrenamiento** (uno por pregunta)
 
 ---
 
-## 5. Cómo aprende (el entrenamiento en sí)
+## 6. Cómo aprende (el entrenamiento en sí)
 
 BETO y RoBERTuito **ya saben español**: fueron pre-entrenados con millones de textos. Lo que hacemos es *ajustarlos* (fine-tuning) a nuestra tarea:
 
@@ -117,7 +189,7 @@ Un detalle: el ~75 % de las respuestas son "ausente" (la mayoría de las reseña
 
 ---
 
-## 6. El ajuste final: umbrales y regla (el "híbrido")
+## 7. El ajuste final: umbrales y regla (el "híbrido")
 
 Después de entrenar, se agregan dos correcciones **sin volver a entrenar**:
 
@@ -136,13 +208,14 @@ flowchart LR
 
 ---
 
-## 7. Resumen en una línea por paso
+## 8. Resumen en una línea por paso
 
 | Paso | Qué entra | Qué sale |
 |---|---|---|
 | Muestreo | 210.000 reseñas | 500 al azar + 150 elegidas |
 | Anotación | reseñas + guía | etiquetas (LLM revisado + tuyas) |
 | Validación cruzada | 500 (+150 para entrenar) | métricas honestas |
+| Modelos | reglas / TF-IDF / SBERT / BETO-RoBERTuito | 5 enfoques con distinto conocimiento previo |
 | Fine-tuning | pares (pregunta, reseña) + etiqueta | modelo ajustado |
 | Híbrido | probabilidades del modelo + regla | aspectos y polaridades finales |
 | Modelo final | las 650 reseñas | la app |
