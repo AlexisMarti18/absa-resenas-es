@@ -11,13 +11,13 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import graficos as gr  # noqa: E402
 from src.config import ASPECTOS, MODELS  # noqa: E402
 from src.datos import cargar_anotado, cargar_split  # noqa: E402
 from src.modelos import ClasificadorABSA, SbertRep, TfidfRep  # noqa: E402
 
 ASP = list(ASPECTOS)
-EMOJI = {"pos": "🟢", "neg": "🔴", "neu": "⚪"}
-COLORES = {"pos": "#2a9d8f", "neu": "#c9ccd1", "neg": "#e76f51"}
 
 st.set_page_config(page_title="Reseñas por aspecto", page_icon="🛒", layout="wide")
 
@@ -39,6 +39,12 @@ def modelo(rep: str):
 @st.cache_data
 def muestra_demo(n: int = 300) -> pd.DataFrame:
     return cargar_split("test").sample(n, random_state=0)[["texto", "estrellas"]].reset_index(drop=True)
+
+
+def softmax(lg):
+    import numpy as np
+    e = np.exp(lg - lg.max(-1, keepdims=True))
+    return e / e.sum(-1, keepdims=True)
 
 
 def resumen(pred: pd.DataFrame) -> pd.DataFrame:
@@ -68,9 +74,16 @@ with tab1:
     texto = st.text_area("Reseña", "Muy buena calidad, pero el envío tardó dos semanas y la caja llegó rota.")
     if texto.strip():
         pred = m.predict([texto]).iloc[0]
-        cols = st.columns(len(ASP))
-        for c, a in zip(cols, ASP):
-            c.metric(a, f"{EMOJI[pred[a]]} {pred[a]}" if pred[a] else "—")
+        st.markdown(gr.chips(pred), unsafe_allow_html=True)
+        if hasattr(m, "logits"):                       # solo los transformers dan probabilidades por clase
+            st.markdown("##### ¿Qué tan seguro está el modelo?")
+            pp = getattr(m, "posproceso", None)
+            st.plotly_chart(gr.confianza(softmax(m.logits([texto]))[0], ASP, pp["umbrales"] if pp else None),
+                            width="stretch", config={"displayModeBar": False})
+            if pp:
+                st.caption("La línea punteada es el umbral de cada aspecto: si «no menciona» queda a su izquierda, "
+                           "el aspecto se marca. Además, una regla de palabras clave (vendedor, devolución, garantía…) "
+                           "puede marcar *atención* aunque el modelo dude.")
 
 with tab2:
     fuente = st.radio("Datos", ["Muestra del dataset (300 reseñas)", "Subir CSV"], horizontal=True)
@@ -83,11 +96,27 @@ with tab2:
         datos = muestra_demo()
 
     if datos is not None:
-        pred = m.predict(datos.texto.astype(str))
+        with st.spinner("Analizando reseñas…"):
+            pred = m.predict(datos.texto.astype(str))
         tabla = resumen(pred)
-        st.subheader("Resumen por aspecto")
-        st.bar_chart(tabla[["pos", "neu", "neg"]], color=[COLORES["pos"], COLORES["neu"], COLORES["neg"]], horizontal=True)
-        st.dataframe(tabla, width="stretch")
+        quejas = tabla.neg.sort_values(ascending=False)
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Reseñas analizadas", f"{len(datos):,}")
+        k2.metric("Con alguna queja", f"{100 * (pred == 'neg').any(axis=1).mean():.0f}%")
+        k3.metric("Más quejas", quejas.index[0], f"{int(quejas.iloc[0])} quejas", delta_color="off", delta_arrow="off")
+        peor = tabla[tabla.menciones >= 5]["% negativas"].sort_values(ascending=False)
+        if len(peor):
+            k4.metric("Peor tasa de quejas", peor.index[0], f"{peor.iloc[0]:.0f}% de sus menciones", delta_color="off", delta_arrow="off")
+
+        st.subheader("Balance por aspecto")
+        st.plotly_chart(gr.divergente(pred, ASP), width="stretch", config={"displayModeBar": False})
+        if "estrellas" in datos:
+            st.subheader("¿Las estrellas cuentan toda la historia?")
+            st.caption("Porcentaje de reseñas con una queja en cada aspecto, según las estrellas que puso el cliente.")
+            st.plotly_chart(gr.calor_estrellas(pred, datos.estrellas, ASP), width="stretch",
+                            config={"displayModeBar": False})
+        with st.expander("Ver tabla"):
+            st.dataframe(tabla, width="stretch")
 
         st.subheader("Explorar reseñas")
         a = st.selectbox("Aspecto", ASP)

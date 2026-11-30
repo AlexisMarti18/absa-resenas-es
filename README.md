@@ -110,7 +110,7 @@ pytest -q                    # tests
 streamlit run app/streamlit_app.py
 ```
 
-La app tiene dos pestañas: una analiza una sola reseña y la otra arma un dashboard a partir de un CSV (columna `texto`) o de una muestra del dataset. Si corriste `src.finetune` y `src.posproceso`, en la barra lateral aparecen también los modelos ajustados con su posproceso (se guardan en `models/`, que no se versiona).
+La app tiene dos pestañas: **una reseña** (etiquetas por aspecto y un gráfico de qué tan seguro está el modelo) y un **dashboard** a partir de un CSV (columna `texto`) o de una muestra del dataset, con indicadores, un balance de quejas y elogios por aspecto y un mapa de calor de quejas según las estrellas. Los gráficos son de Plotly ([app/graficos.py](app/graficos.py)). Si corriste `src.finetune` y `src.posproceso`, en la barra lateral aparecen también los modelos ajustados con su posproceso (se guardan en `models/`, que no se versiona).
 
 ## Estructura
 
