@@ -1,0 +1,27 @@
+texto,calidad,precio,envio,atencion,descripcion,fenomeno,origen
+"De buena calidad no tiene nada, se peló todo a la semana.",neg,,,,,negación de palabra positiva,TPI2
+"No es malo, pero tampoco es para tanto.",,,,,,sin aspecto explícito,TPI2
+"¡Qué maravilla! Se rompió al segundo día.",neg,,,,,ironía,TPI2
+"No me arrepiento para nada de la compra.",,,,,,sin aspecto explícito,TPI2
+"Funciona de diez, aunque el envío tardó un poco.",pos,,neg,,,contraste entre aspectos,TPI2
+"Un lujo: llegó roto y nadie me responde los mensajes.",,,neg,neg,,ironía + dos aspectos,TPI2
+"Ni fu ni fa, hace lo justo y nada más.",neu,,,,,modismo,TPI2
+"Lo compré con miedo pero la verdad que anda bárbaro.",pos,,,,,modismo rioplatense,TPI2
+"La relación precio calidad es inmejorable... si te gusta tirar la plata.",,neg,,,,ironía,TPI2
+"Excelente presentación y la caja muy linda, lástima que no funciona.",neg,,pos,,,palabras positivas + defecto,TPI2
+"Nunca tuve un problema con el producto en todo el año.",pos,,,,,negación de palabra negativa,TPI2
+"Está bien para lo que sale, no le pidas milagros.",neu,pos,,,,modismo + precio implícito,TPI2
+"Pensé que iba a ser una estafa y resultó ser una joya.",pos,,,,,palabra negativa en contexto positivo,TPI2
+"Lo recomiendo totalmentee.",,,,,,error ortográfico sin aspecto,TPI2
+"Barato y se nota: a la semana dejó de andar.",neg,neu,,,,precio con valoración ambigua,nuevo
+"Llegó en dos días pero no es el color que pedí.",,,pos,,neg,contraste entre aspectos,nuevo
+"Pedí talle M y me mandaron un S, el vendedor me cambió la prenda enseguida.",,,,pos,neg,descripción vs atención,nuevo
+"Caro para lo que es, aunque la calidad es buena.",pos,neg,,,,contraste precio/calidad,nuevo
+"Le faltaban dos tornillos y nadie respondió mis reclamos.",,,,neg,neg,piezas faltantes + posventa,nuevo
+"Todavía estoy esperando que llegue, ya pasó un mes.",,,neg,,,queja sin palabras negativas,nuevo
+"No está mal por el precio que tiene.",,pos,,,,negación + precio,nuevo
+"Tal cual la foto, y encima vino muy bien embalado.",,,pos,,pos,dos aspectos positivos,nuevo
+"La garantía no me sirvió de nada, me dieron vueltas tres semanas.",,,,neg,,posventa sin palabras clave,nuevo
+"Lo devolví porque no prendía.",neg,,,,,devolución por falla (regla 2),nuevo
+"Muy buena compra, la volvería a hacer.",,,,,,valoración general sin aspecto,nuevo
+"La tela es finita, parece de papel, pero por dos mangos qué querés.",neg,neu,,,,coloquial + contraste,nuevo

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Texto de reseñas: licencia de Amazon (uso académico), no se redistribuye
+data/raw/
+data/anotaciones/a_anotar.csv
+data/anotaciones/*_con_texto.csv
+
+models/
+.env
