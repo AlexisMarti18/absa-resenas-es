@@ -4,7 +4,7 @@ Uso:
     python -m src.baseline            # todos los modelos
     python -m src.baseline --rapido   # sin SBERT (no descarga el modelo)
 
-Salidas: reports/resultados_baseline.{csv,md}, reports/casos_dificiles_pred.csv y, vía src.reporte,
+Salidas: reports/resultados_baseline.csv, reports/casos_dificiles_pred.csv y, vía src.reporte,
          reports/resultados.md + reports/figuras/det_f1_por_aspecto.png
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
 from src.config import ASPECTOS, REPORTS, ROOT, SEED
-from src.datos import cargar_anotado
+from src.datos import cargar_anotado, cargar_extra
 from src.evaluacion import evaluar
 from src.modelos import ClasificadorABSA, ReglasABSA, SbertRep, TfidfRep
 from src.reporte import generar
@@ -32,14 +32,16 @@ def estrato(df: pd.DataFrame) -> np.ndarray:
     return np.array([next((a for a in orden if r[a]), "calidad") for _, r in df.iterrows()])
 
 
-def validacion_cruzada(fabrica, df: pd.DataFrame):
-    """Devuelve predicciones out-of-fold (end-to-end y de polaridad) y métricas por fold."""
+def validacion_cruzada(fabrica, df: pd.DataFrame, extra: pd.DataFrame | None = None):
+    """Predicciones out-of-fold (end-to-end y de polaridad) y métricas por fold.
+    `extra` (lote 2) se suma al entrenamiento de cada fold y nunca se evalúa."""
     pred = pd.DataFrame("", index=df.index, columns=ASP)
     pred_pol = pred.copy()
     por_fold = []
     skf = StratifiedKFold(N_FOLDS, shuffle=True, random_state=SEED)
     for tr, te in skf.split(df, estrato(df)):
-        m = fabrica().fit(df.texto.iloc[tr], df.iloc[tr])
+        train = df.iloc[tr] if extra is None else pd.concat([df.iloc[tr], extra], ignore_index=True)
+        m = fabrica().fit(train.texto, train)
         p = m.predict(df.texto.iloc[te]); p.index = df.index[te]
         pp = m.predict_polaridad(df.texto.iloc[te], df.iloc[te]); pp.index = df.index[te]
         pred.iloc[te], pred_pol.iloc[te] = p.values, pp.values
@@ -47,8 +49,11 @@ def validacion_cruzada(fabrica, df: pd.DataFrame):
     return pred, pred_pol, pd.DataFrame(por_fold)
 
 
-def main(rapido: bool) -> None:
+def main(rapido: bool, lote2: bool = False) -> None:
     df = cargar_anotado()
+    extra = cargar_extra() if lote2 else None
+    sufijo = " + lote 2" if lote2 else ""
+    todo = df if extra is None else pd.concat([df, extra], ignore_index=True)
     casos = pd.read_csv(ROOT / "data" / "evaluacion" / "casos_dificiles.csv", dtype=str).fillna("")
 
     modelos = {
@@ -57,13 +62,16 @@ def main(rapido: bool) -> None:
     }
     if not rapido:
         modelos["SBERT + RL"] = lambda: ClasificadorABSA(SbertRep)
+    if lote2:
+        modelos.pop("Reglas")                    # las reglas no aprenden: con o sin lote 2 dan lo mismo
 
     filas, casos_pred = [], casos[["texto", "fenomeno"]].copy()
     for nombre, fabrica in modelos.items():
+        nombre = nombre + sufijo
         print(f"== {nombre}")
-        pred, pred_pol, folds = validacion_cruzada(fabrica, df)
+        pred, pred_pol, folds = validacion_cruzada(fabrica, df, extra)
         res = evaluar(df, pred, pred_pol)
-        modelo = fabrica().fit(df.texto, df)                       # entrenado con todo
+        modelo = fabrica().fit(todo.texto, todo)                   # entrenado con todo
         pc = modelo.predict(casos.texto)
         res_casos = evaluar(casos, pc, modelo.predict_polaridad(casos.texto, casos))
         casos_pred[nombre] = pc.apply(lambda r: " ".join(f"{a}:{v}" for a, v in r.items() if v), axis=1)
@@ -77,9 +85,12 @@ def main(rapido: bool) -> None:
 
     REPORTS.mkdir(exist_ok=True)
     tabla = pd.DataFrame(filas)
-    tabla.to_csv(REPORTS / "resultados_baseline.csv", index=False)
+    salida = REPORTS / "resultados_baseline.csv"
+    if salida.exists():                          # conservar filas de la otra configuración (con / sin lote 2)
+        previas = pd.read_csv(salida)
+        tabla = pd.concat([previas[~previas.modelo.isin(tabla.modelo)], tabla], ignore_index=True)
+    tabla.to_csv(salida, index=False)
     resumen = tabla[["modelo", "det_f1_macro", "pol_f1_macro", "tuplas_f1", "tuplas_f1_std", "casos_tuplas_f1", "casos_pol_acc"]]
-    (REPORTS / "resultados_baseline.md").write_text(resumen.to_markdown(index=False), encoding="utf-8")
     gold_txt = casos.apply(lambda r: " ".join(f"{a}:{r[a]}" for a in ASP if r[a]), axis=1)
     casos_pred.insert(1, "gold", gold_txt)
     path_casos = REPORTS / "casos_dificiles_pred.csv"
@@ -95,4 +106,6 @@ def main(rapido: bool) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--rapido", action="store_true")
-    main(ap.parse_args().rapido)
+    ap.add_argument("--lote2", action="store_true", help="sumar el lote 2 al entrenamiento")
+    a = ap.parse_args()
+    main(a.rapido, a.lote2)

@@ -53,5 +53,14 @@ def cargar_anotado() -> pd.DataFrame:
     return df
 
 
+def cargar_extra() -> pd.DataFrame:
+    """Lote 2 (150 reseñas elegidas para aspectos raros, anotación humana). Solo para ENTRENAR:
+    no es una muestra aleatoria, así que no entra en la evaluación."""
+    etiquetas = pd.read_csv(DATA_ANOT / "lote2_humano.csv", dtype=str).fillna("")
+    df = etiquetas.join(cargar_split("train").set_index("id"), on="id", how="left")
+    df["anotador"] = "humano"
+    return df
+
+
 if __name__ == "__main__":
     descargar()

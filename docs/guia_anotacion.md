@@ -1,4 +1,4 @@
-# Guía de anotación (v2)
+# Guía de anotación (v3)
 
 Cada reseña recibe, para cada uno de los 5 aspectos, una de estas etiquetas:
 
@@ -18,25 +18,29 @@ Cada reseña recibe, para cada uno de los 5 aspectos, una de estas etiquetas:
 |---|---|---|
 | `calidad` | materiales, durabilidad, funcionamiento, rendimiento, comodidad, facilidad de uso, sabor/olor, piezas del propio producto | "se rompió al mes" → neg · "funciona perfecto" → pos |
 | `precio` | precio, relación calidad-precio, "barato", "caro", "vale lo que cuesta" | "por este precio no se puede pedir más" → pos |
-| `envio` | demora, si llegó o no, estado del paquete y embalaje, mensajería | "llegó antes de lo previsto" → pos · "caja destrozada" → neg |
+| `envio` | demora, si llegó o no, estado del paquete, embalaje y preparación del paquete, mensajería | "llegó antes de lo previsto" → pos · "caja destrozada" → neg |
 | `atencion` | vendedor, devoluciones, reembolsos, garantía, respuestas a reclamos, gestos del vendedor | "me devolvieron el dinero sin problemas" → pos |
-| `descripcion` | ¿recibí lo que compré?: talla o medidas vs. lo indicado, color/fotos, unidades o accesorios faltantes, producto equivocado, falsificaciones, prestaciones anunciadas que no tiene | "talla más pequeña de lo indicado" → neg · "tal cual la foto" → pos |
+| `descripcion` | **correspondencia: ¿llegó lo que compré?** talla o medidas vs. lo indicado, color/fotos, compatibilidad anunciada, unidades o accesorios faltantes, producto equivocado (sea error de la publicación o del pedido), falsificaciones, prestaciones anunciadas que no tiene | "talla más pequeña de lo indicado" → neg · "tal cual la foto" → pos |
 
 ## Reglas
 
 1. **Se anota lo explícito.** "Muy bueno, lo recomiendo" no menciona ningún aspecto: todas las celdas quedan vacías. No supongas lo que la reseña no dice (p. ej., que la publicación aclaraba algo).
 2. **"Lo devolví"** solo cuenta como `atencion` si se valora el proceso ("la devolución fue fácil"). Si solo explica la causa ("lo devolví porque no funcionaba") → `calidad: neg`.
-3. **No funciona / llegó roto:** "no funciona" → `calidad`; "llegó roto/golpeado/con arañazos" → `envio` (y `calidad` solo si se habla del producto en sí).
+3. **No funciona / llegó roto:** "no funciona", "llegó fundido", "no prende" → `calidad` (falla del producto, aunque se note al abrir la caja); "llegó roto/golpeado/aplastado/con arañazos" → `envio` (daño del viaje).
 4. **Piezas que faltan.** Unidades o accesorios que se anunciaron como incluidos ("pedí dos y llegó uno", "falta el control remoto", "no trae el cargador") → `descripcion`. Una pieza **del propio producto** mal armada o ausente ("la tapa de las pilas venía sin tornillo") → `calidad`.
 5. **Producto equivocado** ("me mandaron otro modelo / otro talle") → `descripcion`, aunque el error sea del vendedor. Se suma `atencion` solo si se valora cómo respondió.
-6. **Talla y tamaño.** `descripcion` solo si se compara contra la publicación, la foto, lo esperado o el talle pedido ("más grande de lo que esperaba", "pese a ser un número más del mío"). Si es un problema de calce o de uso sin esa referencia ("me quedan grandes", "mangas estrechas", "el protector no cubre la pantalla") → `calidad`.
+6. **Talla y tamaño.** `descripcion` si se compara contra la publicación, la foto, lo esperado, el talle pedido o el modelo para el que se vende ("la talla viene grande", "pese a ser un número más del mío", "no es para la pantalla de 5,2 de este teléfono"). Si es un problema de calce o de uso sin esa referencia ("me quedan grandes", "mangas estrechas", "el protector no cubre la pantalla") → `calidad`.
 7. **Culpa admitida.** Si quien escribe reconoce que no leyó bien ("no miré las medidas, fallo mío") → `descripcion: neu`.
-8. **El "pero" que domina.** En valoraciones mixtas, gana lo que pesa más: falla funcional o de durabilidad → `neg` ("bonito pero no engancha", "muy útil pero se rompió a la primera"); queja menor con valoración general buena → `pos` ("cuesta un poco montarlo, por lo demás bien"). `neu` solo si está realmente equilibrado. Atajo: *¿lo volvería a comprar?* sí → pos · no → neg · sí, con reservas → neu.
+8. **El "pero" que domina.** En valoraciones mixtas, gana lo que pesa más: falla funcional o de durabilidad → `neg` ("bonito pero no engancha", "muy útil pero se rompió a la primera"); queja cosmética o de comodidad con valoración general buena → `pos` ("cuesta un poco montarlo, por lo demás bien"); una unidad defectuosa con el resto bien → `neu` ("una bombilla vino fundida, por lo demás bien"). `neu` solo si está realmente equilibrado. Atajo: *¿lo volvería a comprar?* sí → pos · no → neg · sí, con reservas → neu.
 9. **Dudas no confirmadas** ("dudo de su supuesta capacidad") → `neu`.
-10. **Ironía:** se anota la polaridad real ("genial, se rompió al primer uso" → `calidad: neg`).
-11. **Las estrellas no se miran para decidir.** Una reseña de 5 estrellas puede tener `envio: neg`.
+10. **Una queja, un aspecto.** La misma queja no se anota en dos aspectos ("no es para la pantalla de este modelo" → solo `descripcion`, no también `calidad`).
+11. **`neu` no significa "lo nombra sin opinar".** Si el aspecto se nombra sin valoración ("lo devolví", "contacté al vendedor") → vacío.
+12. **Sin experiencia, no se anota.** Un aspecto se marca solo si quien escribe lo vivió con *esta* compra. Quedan vacíos: servicios que no usó ("tiene servicio técnico en Madrid", "tiene 2 años de garantía"), preguntas ("¿cómo hago con la garantía?") y opiniones sobre un producto que no recibió ("me llegó otro; si alguien la encuentra, es muy buena"). Sí cuenta una primera impresión del producto recibido ("aún no lo probé, pero se ve robusto").
+13. **Ironía:** se anota la polaridad real ("genial, se rompió al primer uso" → `calidad: neg`).
+14. **Las estrellas no se miran para decidir.** Una reseña de 5 estrellas puede tener `envio: neg`.
 
 ## Historial
 
 - **v1:** guía inicial; el LLM anotó las 500 reseñas.
 - **v2:** reglas 4, 6, 7, 8 y 9 agregadas o precisadas a partir de los desacuerdos con la revisión humana ciega de 100 reseñas (ver [reports/acuerdo.md](../reports/acuerdo.md)).
+- **v3:** surgió de las dudas durante la anotación humana del lote 2 (150 reseñas): reglas 10–12, `descripcion` como "correspondencia", "llegó fundido" → calidad, unidad defectuosa → neu, preparación del paquete → envío, talla "viene grande" vs. "me queda grande". Se revisaron las 500 reseñas del lote 1 contra estos criterios (1 corrección).

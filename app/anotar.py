@@ -64,7 +64,9 @@ with st.sidebar:
         "- accesorio/unidad faltante o producto equivocado → descripcion; pieza del producto → calidad\n"
         "- talla → descripcion solo vs. publicación/esperado/talle pedido\n"
         "- *fallo mío, no miré* → descripcion neu\n"
-        "- **pero**: falla funcional → neg · queja menor → pos · **neu** solo si es equilibrado"
+        "- **pero**: falla funcional → neg · queja menor → pos · unidad defectuosa → neu\n"
+        "- **sin experiencia, no se anota** (servicio no usado, preguntas, producto no recibido)\n"
+        "- una queja → un solo aspecto · *lo devolví* sin valorar → vacío"
     )
     guia = ROOT / "docs" / "guia_anotacion.md"
     with st.expander("Guía completa"):

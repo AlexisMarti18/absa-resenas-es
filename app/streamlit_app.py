@@ -22,7 +22,8 @@ COLORES = {"pos": "#2a9d8f", "neu": "#c9ccd1", "neg": "#e76f51"}
 st.set_page_config(page_title="Reseñas por aspecto", page_icon="🛒", layout="wide")
 
 
-AJUSTADOS = {"BETO + umbrales + regla atención": "beto", "RoBERTuito + umbrales + regla atención": "robertuito"}
+AJUSTADOS = {"BETO híbrido (650 reseñas)": "beto_lote2", "RoBERTuito híbrido (650 reseñas)": "robertuito_lote2",
+             "BETO híbrido (500 reseñas)": "beto", "RoBERTuito híbrido (500 reseñas)": "robertuito"}
 DISPONIBLES = [n for n, c in AJUSTADOS.items() if (MODELS / "finetuned" / c / "absa_config.json").exists()]
 
 

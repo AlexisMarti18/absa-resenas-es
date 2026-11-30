@@ -4,3 +4,4 @@ es_0642291,descripcion,pos,,,"""el tamaño está bien"" sin referencia a la publ
 es_0692106,atencion,neg,,,"mandar otro número es producto equivocado: descripción, no trato del vendedor (regla 4)"
 es_0692106,descripcion,,neg,neg,"mandar otro número es producto equivocado (regla 4)"
 es_0839164,envio,pos,neg,neg,"""llegó un día después de lo esperado"": demora"
+es_0308692,atencion,neu,,,"pregunta cómo contactar al vendedor, sin experiencia de posventa (regla 12, guía v3)"

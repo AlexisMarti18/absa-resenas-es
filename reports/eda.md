@@ -10,15 +10,15 @@
 ## Muestra anotada
 
 - 500 reseñas, 100 por nivel de estrellas, 8–80 palabras
-- Aspectos por reseña: {0: 1, 1: 336, 2: 143, 3: 19, 4: 1}
-- 33% de las reseñas menciona 2 o más aspectos
+- Aspectos por reseña: {0: 1, 1: 337, 2: 142, 3: 19, 4: 1}
+- 32% de las reseñas menciona 2 o más aspectos
 
 |             |   pos |   neg |   neu |   total |
 |:------------|------:|------:|------:|--------:|
 | calidad     |   203 |   183 |    50 |     436 |
 | precio      |    56 |    15 |     8 |      79 |
 | envio       |    31 |    40 |     0 |      71 |
-| atencion    |    14 |    14 |     1 |      29 |
+| atencion    |    14 |    14 |     0 |      28 |
 | descripcion |    23 |    40 |     5 |      68 |
 
 ## Por qué no alcanza con las estrellas

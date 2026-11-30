@@ -82,9 +82,9 @@ def elegir_umbrales(probs: np.ndarray, gold: pd.DataFrame) -> np.ndarray:
     return np.array(out)
 
 
-def evaluar_variantes(clave: str, df: pd.DataFrame, casos: pd.DataFrame):
-    probs = softmax(np.load(MODELS / "oof" / f"{clave}_oof.npy"))
-    probs_casos = softmax(np.load(MODELS / "oof" / f"{clave}_casos.npy"))
+def evaluar_variantes(clave: str, df: pd.DataFrame, casos: pd.DataFrame, sfx: str = "", sufijo: str = ""):
+    probs = softmax(np.load(MODELS / "oof" / f"{clave}{sfx}_oof.npy"))
+    probs_casos = softmax(np.load(MODELS / "oof" / f"{clave}{sfx}_casos.npy"))
     regla, regla_casos = regla_atencion(df.texto), regla_atencion(casos.texto)
     folds = list(StratifiedKFold(N_FOLDS, shuffle=True, random_state=SEED).split(df, estrato(df)))
     m_gold = df[ASP].values != ""                       # polaridad sobre aspectos gold (igual en todas)
@@ -105,20 +105,21 @@ def evaluar_variantes(clave: str, df: pd.DataFrame, casos: pd.DataFrame):
         res["tuplas_f1_std"] = float(np.std(por_fold, ddof=1))
         pc = decodificar(probs_casos, umbrales_todo if cfg["umbrales"] else None, regla_casos, cfg["regla"])
         rc = evaluar(casos, pc, pol_casos)
-        filas.append({"modelo": NOMBRE[clave], "variante": nombre, **{k: round(v, 3) for k, v in res.items()},
+        filas.append({"modelo": NOMBRE[clave] + sufijo, "variante": nombre, **{k: round(v, 3) for k, v in res.items()},
                       "casos_tuplas_f1": round(rc["tuplas_f1"], 3), "casos_pol_acc": round(rc["pol_acc"], 3)})
     return filas, umbrales_todo
 
 
-def main() -> None:
+def main(lote2: bool = False) -> None:
+    sufijo, sfx = (" + lote 2", "_lote2") if lote2 else ("", "")
     df = cargar_anotado()
     casos = pd.read_csv(ROOT / "data" / "evaluacion" / "casos_dificiles.csv", dtype=str).fillna("")
     todas, umbrales = [], {}
     for clave in NOMBRE:
-        filas, u = evaluar_variantes(clave, df, casos)
+        filas, u = evaluar_variantes(clave, df, casos, sfx, sufijo)
         todas += filas
         umbrales[clave] = dict(zip(ASP, map(float, u)))
-        carpeta = MODELS / "finetuned" / clave
+        carpeta = MODELS / "finetuned" / f"{clave}{sfx}"
         if carpeta.exists():                            # la app usa la variante final
             json.dump({"variante": FINAL, "umbrales": umbrales[clave], "regla_atencion": "union"},
                       open(carpeta / "posproceso.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -133,12 +134,20 @@ def main() -> None:
           pd.DataFrame(umbrales).T.to_markdown(), "",
           "Un umbral más alto = más permisivo (marca el aspecto aunque el modelo dude). Con argmax, el aspecto "
           "solo se marca si 'ausente' no es la clase más probable."]
-    (REPORTS / "posproceso.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (REPORTS / f"posproceso{sfx}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     final = t[t.variante == FINAL].copy()
     final["modelo"] = final.modelo.str.replace("fine-tuned", "+ umbrales + regla atención")
-    final.drop(columns="variante").to_csv(REPORTS / "resultados_posproceso.csv", index=False)
+    final = final.drop(columns="variante")
+    salida = REPORTS / "resultados_posproceso.csv"
+    if salida.exists():
+        previas = pd.read_csv(salida)
+        final = pd.concat([previas[~previas.modelo.isin(final.modelo)], final], ignore_index=True)
+    final.to_csv(salida, index=False)
     print(t[cols].to_string(index=False)); print(pd.DataFrame(umbrales).T)
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--lote2", action="store_true")
+    main(ap.parse_args().lote2)

@@ -27,7 +27,7 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_
 
 from src.baseline import N_FOLDS, estrato
 from src.config import ASPECTOS, MODELS, REPORTS, ROOT, SEED
-from src.datos import cargar_anotado
+from src.datos import cargar_anotado, cargar_extra
 from src.evaluacion import evaluar
 
 ASP = list(ASPECTOS)
@@ -170,9 +170,12 @@ class ParesABSA:
         torch.cuda.empty_cache()
 
 
-def main(claves: list[str], epocas: int, n_folds_usar: int) -> None:
+def main(claves: list[str], epocas: int, n_folds_usar: int, lote2: bool = False) -> None:
     print(f"device: {DEVICE}" + (f" ({torch.cuda.get_device_name(0)})" if DEVICE == "cuda" else ""))
     df = cargar_anotado()
+    extra = cargar_extra() if lote2 else None             # lote 2: solo se suma al entrenamiento
+    todo = df if extra is None else pd.concat([df, extra], ignore_index=True)
+    sufijo, sfx = (" + lote 2", "_lote2") if lote2 else ("", "")
     casos = pd.read_csv(ROOT / "data" / "evaluacion" / "casos_dificiles.csv", dtype=str).fillna("")
     salida = REPORTS / "resultados_finetune.csv"
     previas = pd.read_csv(salida) if salida.exists() else pd.DataFrame()
@@ -190,7 +193,8 @@ def main(claves: list[str], epocas: int, n_folds_usar: int) -> None:
         for k, (tr, te) in enumerate(skf.split(df, estrato(df))):
             if k >= n_folds_usar:
                 break
-            m = ParesABSA(clave, epocas=epocas).fit(df.texto.iloc[tr], df.iloc[tr])
+            train = df.iloc[tr] if extra is None else pd.concat([df.iloc[tr], extra], ignore_index=True)
+            m = ParesABSA(clave, epocas=epocas).fit(train.texto, train)
             lg = m.logits(df.texto.iloc[te]); oof[te] = lg
             p = decodificar(lg); pp = polaridad(lg, df.iloc[te][ASP].values != "")
             pred.iloc[te], pred_pol.iloc[te] = p.values, pp.values
@@ -199,19 +203,19 @@ def main(claves: list[str], epocas: int, n_folds_usar: int) -> None:
             m.liberar()
         ev = sorted(evaluadas)
         res = evaluar(df.iloc[ev], pred.iloc[ev], pred_pol.iloc[ev])
-        fila = {"modelo": NOMBRE[clave], **{k: round(v, 3) for k, v in res.items()},
+        fila = {"modelo": NOMBRE[clave] + sufijo, **{k: round(v, 3) for k, v in res.items()},
                 "tuplas_f1_std": round(pd.DataFrame(folds).tuplas_f1.std(), 3) if len(folds) > 1 else None}
 
         if n_folds_usar >= N_FOLDS:                 # corrida completa: entrenar con todo, casos difíciles y guardar
-            m = ParesABSA(clave, epocas=epocas).fit(df.texto, df)
+            m = ParesABSA(clave, epocas=epocas).fit(todo.texto, todo)
             lg_casos = m.logits(casos.texto)
             pc = decodificar(lg_casos)
             rc = evaluar(casos, pc, polaridad(lg_casos, casos[ASP].values != ""))
             OOF_DIR.mkdir(parents=True, exist_ok=True)       # para src/posproceso.py (umbrales, híbrido)
-            np.save(OOF_DIR / f"{clave}_oof.npy", oof); np.save(OOF_DIR / f"{clave}_casos.npy", lg_casos)
+            np.save(OOF_DIR / f"{clave}{sfx}_oof.npy", oof); np.save(OOF_DIR / f"{clave}{sfx}_casos.npy", lg_casos)
             fila.update({"casos_tuplas_f1": round(rc["tuplas_f1"], 3), "casos_pol_acc": round(rc["pol_acc"], 3)})
-            casos_pred[NOMBRE[clave]] = pc.apply(lambda r: " ".join(f"{a}:{v}" for a, v in r.items() if v), axis=1)
-            carpeta = MODELS / "finetuned" / clave
+            casos_pred[NOMBRE[clave] + sufijo] = pc.apply(lambda r: " ".join(f"{a}:{v}" for a, v in r.items() if v), axis=1)
+            carpeta = MODELS / "finetuned" / f"{clave}{sfx}"
             carpeta.mkdir(parents=True, exist_ok=True)
             m.guardar(carpeta); m.liberar()
         fila["minutos"] = round((time.time() - t0) / 60, 1)
@@ -232,5 +236,6 @@ if __name__ == "__main__":
     ap.add_argument("--modelos", nargs="+", default=list(CHECKPOINTS), choices=list(CHECKPOINTS))
     ap.add_argument("--epocas", type=int, default=5)
     ap.add_argument("--folds", type=int, default=N_FOLDS, help="cuántos folds correr (1 = prueba rápida)")
+    ap.add_argument("--lote2", action="store_true", help="sumar el lote 2 al entrenamiento (se evalúa igual sobre las 500)")
     a = ap.parse_args()
-    main(a.modelos, a.epocas, a.folds)
+    main(a.modelos, a.epocas, a.folds, a.lote2)
