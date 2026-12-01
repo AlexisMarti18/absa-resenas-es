@@ -263,10 +263,13 @@ def main() -> None:
         m.anim(2.3)
 
     d0, dg, ds, dt = por["dash_inicio"], por["dash_grafico"], por["dash_seleccion"], por["dash_tarjetas"]
-    m.subtitulo("300 reseñas → dashboard")
+    m.subtitulo("También analiza lotes: subís un CSV con reseñas…")
     m.anim(1.0, cam=FULL, img=d0["img"], fundido=0.35)
+    m.anim(0.8, cur=a_escena(*d0["csv"]))
+    m.anim(1.2)
+    m.subtitulo("…y las clasifica todas para armar el dashboard")
     m.anim(0.8, cam=camara_para(d0["foco"], pad=80, ancho_min=1900))
-    m.anim(1.6)
+    m.anim(1.8)
     m.subtitulo("Clic en las quejas de envío…")
     m.anim(0.9, cam=camara_para(dg["foco"], pad=40, ancho_min=1700), img=dg["img"])
     m.anim(0.7, cur=a_escena(*ds["clic"]))

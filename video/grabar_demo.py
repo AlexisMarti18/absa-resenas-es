@@ -158,7 +158,9 @@ class Grabador:
         kpis = self.cdp.js("""(() => { const m = [...document.querySelectorAll('[data-testid="stMetric"]')].filter(e => e.offsetParent);
             const a = m[0].getBoundingClientRect(), b = m[m.length - 1].getBoundingClientRect();
             return [a.x, a.y, b.right - a.x, b.bottom - a.y]; })()""")
-        self.foto("dash_inicio", clic=[t[0] + t[2] / 2, t[1] + t[3] / 2], foco=kpis)
+        csv = self.rect(self.boton("Subir CSV"))
+        self.foto("dash_inicio", clic=[t[0] + t[2] / 2, t[1] + t[3] / 2], foco=kpis,
+                  csv=[csv[0] + csv[2] / 2, csv[1] + csv[3] / 2])
         # clic en la barra de quejas de "envio" del gráfico divergente
         punto = self.cdp.js("""(() => {
             const gd = [...document.querySelectorAll('.js-plotly-plot')].filter(p => p.offsetParent)[0];
