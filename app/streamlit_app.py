@@ -63,6 +63,9 @@ section[data-testid="stSidebar"] {background: linear-gradient(180deg, #F4F2EC 0%
 .aspecto small {display: block; font-size: .74rem; color: #6b7280; line-height: 1.25}
 .badge.modelo {background: #fff; color: #264653; font-weight: 700; border-color: #fff}
 .badge small {opacity: .75}
+.pie {text-align: center; color: #9ca3af; font-size: .8rem; margin: 48px 0 8px; padding-top: 16px;
+      border-top: 1px solid #ebe9e1}
+.pie a {color: #2a9d8f; text-decoration: none}
 </style>
 """, unsafe_allow_html=True)
 
@@ -279,7 +282,7 @@ with tab1:
                 st.markdown("##### ¿Qué tan seguro está el modelo?")
                 pp = getattr(m, "posproceso", None)
                 st.plotly_chart(gr.confianza(softmax(m.logits([texto]))[0], ASP, pp["umbrales"] if pp else None),
-                                width="stretch", config={"displayModeBar": False})
+                                width="stretch", config=gr.CONFIG)
                 if pp:
                     st.caption("La línea punteada es el umbral de cada aspecto: si «no menciona» queda a su izquierda, "
                                "el aspecto se marca. Además, una regla de palabras clave (vendedor, devolución, "
@@ -313,7 +316,7 @@ with tab2:
 
         st.subheader("Balance por aspecto")
         st.caption("👆 Hacé clic en una barra para ver esas reseñas más abajo.")
-        ev = st.plotly_chart(gr.divergente(pred, ASP), width="stretch", config={"displayModeBar": False},
+        ev = st.plotly_chart(gr.divergente(pred, ASP), width="stretch", config=gr.CONFIG,
                              on_select="rerun", selection_mode="points", key="sel_divergente")
         puntos = (ev or {}).get("selection", {}).get("points", []) if ev else []
         if puntos:                                              # curvas: 0 queja, 1–2 neutro, 3 elogio
@@ -327,12 +330,12 @@ with tab2:
             with c1:
                 st.subheader("De las estrellas a los aspectos")
                 st.caption("Cada flujo es una mención: qué estrellas puso el cliente, de qué aspecto habló y en qué tono.")
-                st.plotly_chart(gr.sankey(pred, datos.estrellas, ASP), width="stretch", config={"displayModeBar": False})
+                st.plotly_chart(gr.sankey(pred, datos.estrellas, ASP), width="stretch", config=gr.CONFIG)
             with c2:
                 st.subheader("¿Las estrellas lo dicen todo?")
                 st.caption("% de reseñas con una queja en cada aspecto, según las estrellas.")
                 st.plotly_chart(gr.calor_estrellas(pred, datos.estrellas, ASP), width="stretch",
-                                config={"displayModeBar": False})
+                                config=gr.CONFIG)
 
         st.subheader("Explorar reseñas")
         st.session_state.setdefault("exp_asp", ASP[0]); st.session_state.setdefault("exp_pol", "neg")
@@ -395,7 +398,7 @@ with tab3:
          "Lote 4: 200 reseñas con negaciones"),
         ("+ pregunta natural", natural.mean(), natural.std(ddof=1), "«¿Qué opina de…?» (media de 3 semillas). Es el modelo de la app"),
     ], columns=["etapa", "f1", "std", "nota"])
-    st.plotly_chart(gr.evolucion(puntos), width="stretch", config={"displayModeBar": False})
+    st.plotly_chart(gr.evolucion(puntos), width="stretch", config=gr.CONFIG)
 
     c1, c2 = st.columns(2, gap="large")
     with c1:
@@ -407,21 +410,26 @@ with tab3:
         st.plotly_chart(gr.barras_agrupadas(n, {"pares_completos": "Pares negados", "niega_negativo": "Niega algo negativo",
                                                 "negadas_atencion": "Atención negada"},
                                             ["#cbd5e1", "#94a3b8", "#2a9d8f"], rango=(0, 115)),
-                        width="stretch", config={"displayModeBar": False})
+                        width="stretch", config=gr.CONFIG)
     with c2:
         st.subheader("¿Cuánto coincide el LLM con un humano?")
         st.caption("Kappa de Cohen por aspecto en las revisiones ciegas (1 = acuerdo perfecto).")
         k = pd.DataFrame({"Lote 1 (100 reseñas)": k1.kappa, "Lote 3 (50 reseñas)": k3.kappa}).T
         st.plotly_chart(gr.barras_agrupadas(k, {a: a for a in ASP}, ["#94a3b8", "#2a9d8f"], sufijo="", rango=(0, 1.1)),
-                        width="stretch", config={"displayModeBar": False})
+                        width="stretch", config=gr.CONFIG)
 
     st.subheader("¿Importa cómo se le pregunta al modelo?")
     st.caption("El modelo recibe cada reseña junto con una «pregunta» por aspecto. Se probaron 4 redacciones, "
                "con 3 semillas cada una.")
     res = pq.groupby("variante").tuplas_f1_macro.agg(media="mean", std=lambda s: s.std(ddof=1)).reset_index()
-    st.plotly_chart(gr.puntos_error(res), width="stretch", config={"displayModeBar": False})
+    st.plotly_chart(gr.puntos_error(res), width="stretch", config=gr.CONFIG)
 
     if VIDEO.exists():
         st.subheader("El proyecto en 30 segundos")
         _, centro, _ = st.columns([1, 2, 1])
         centro.video(str(VIDEO), loop=True, muted=True)
+
+# ── pie ───────────────────────────────────────────────────────────────────────────────────────────
+st.markdown('<div class="pie">Reseñas de Amazon en español (SetFit/amazon_reviews_multi_es) · etiquetas de un humano y '
+            'de un LLM validado con revisión ciega · <a href="https://github.com/AlexisMarti18/absa-resenas-es" '
+            'target="_blank">código y resultados en GitHub</a></div>', unsafe_allow_html=True)

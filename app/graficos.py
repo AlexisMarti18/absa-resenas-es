@@ -10,11 +10,18 @@ NOMBRE_POL = {"pos": "elogio", "neu": "neutro", "neg": "queja", "": "no menciona
 FUENTE = dict(family="Inter, system-ui, sans-serif", size=13)
 
 
+# Gráficos de solo lectura: sin barra de Plotly, sin zoom con la rueda y doble clic que vuelve al estado original
+CONFIG = {"displayModeBar": False, "scrollZoom": False, "doubleClick": "reset", "showAxisDragHandles": False}
+
+
 def _base(fig: go.Figure, alto: int) -> go.Figure:
     fig.update_layout(height=alto, margin=dict(l=10, r=10, t=10, b=10), font=FUENTE,
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                      legend=dict(orientation="h", y=-0.15, x=0.5, xanchor="center", title=None),
-                      hoverlabel=dict(font=FUENTE))
+                      legend=dict(orientation="h", y=-0.15, x=0.5, xanchor="center", title=None,
+                                  itemclick=False, itemdoubleclick=False),   # la leyenda no oculta series
+                      hoverlabel=dict(font=FUENTE), dragmode=False)
+    fig.update_xaxes(fixedrange=True)                # sin zoom ni arrastre en los ejes
+    fig.update_yaxes(fixedrange=True)
     return fig
 
 
@@ -129,7 +136,7 @@ def sankey(pred: pd.DataFrame, estrellas: pd.Series, aspectos: list[str]) -> go.
                 r, g, b = (int(COLORES[p][i:i + 2], 16) for i in (1, 3, 5))
                 src.append(5 + j); dst.append(5 + len(aspectos) + k); val.append(n); col.append(f"rgba({r},{g},{b},0.40)")
     fig = go.Figure(go.Sankey(
-        arrangement="snap", textfont=dict(color="#1f2937", size=13, family=FUENTE["family"]),
+        arrangement="fixed", textfont=dict(color="#1f2937", size=13, family=FUENTE["family"]),
         node=dict(label=nodos, color=color_nodo, pad=18, thickness=16, line=dict(width=0),
                   hovertemplate="%{label}: %{value} menciones<extra></extra>"),
         link=dict(source=src, target=dst, value=val, color=col,
