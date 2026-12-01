@@ -66,8 +66,11 @@ def fijar_semilla(seed: int = SEED) -> None:
 class ParesABSA:
     """Modelo con la misma interfaz que los de src/modelos.py (fit / predict / predict_polaridad)."""
 
-    def __init__(self, clave: str, epocas: int = 5, lr: float = 3e-5, batch: int = 16, max_len: int = 160):
+    def __init__(self, clave: str, epocas: int = 5, lr: float = 3e-5, batch: int = 16, max_len: int = 160,
+                 preguntas: dict | None = None, seed: int = SEED):
         self.clave, self.ckpt = clave, CHECKPOINTS[clave]
+        self.preguntas = dict(preguntas or PREGUNTA)      # parte del modelo: se guarda y se carga con él
+        self.seed = seed
         self.nombre = NOMBRE[clave]
         self.epocas, self.lr, self.batch, self.max_len = epocas, lr, batch, max_len
         self.minusculas = "uncased" in self.ckpt
@@ -76,7 +79,7 @@ class ParesABSA:
     # ---------- datos ----------
     def _pares(self, textos):
         textos = [t.lower() if self.minusculas else t for t in textos]
-        preguntas = [PREGUNTA[a] for _ in textos for a in ASP]
+        preguntas = [self.preguntas[a] for _ in textos for a in ASP]
         resenas = [t for t in textos for _ in ASP]
         return preguntas, resenas
 
@@ -93,7 +96,7 @@ class ParesABSA:
 
     # ---------- entrenamiento ----------
     def fit(self, textos, etiquetas: pd.DataFrame):
-        fijar_semilla()
+        fijar_semilla(self.seed)
         self.tok = AutoTokenizer.from_pretrained(self.ckpt, cache_dir=MODELS / "hf")
         self.model = AutoModelForSequenceClassification.from_pretrained(
             self.ckpt, num_labels=len(CLASES), cache_dir=MODELS / "hf").to(DEVICE)
@@ -101,7 +104,7 @@ class ParesABSA:
         enc = self._encode(textos)
         y = torch.tensor([CLASES.index(v) for v in etiquetas[ASP].values.ravel()])
         ds = torch.utils.data.TensorDataset(enc["input_ids"], enc["attention_mask"], y)
-        dl = DataLoader(ds, batch_size=self.batch, shuffle=True, generator=torch.Generator().manual_seed(SEED))
+        dl = DataLoader(ds, batch_size=self.batch, shuffle=True, generator=torch.Generator().manual_seed(self.seed))
 
         # "ausente" es ~75 % de los pares: pesos ∝ 1/sqrt(frecuencia) para no ignorar las clases chicas
         frec = torch.bincount(y, minlength=len(CLASES)).float().clamp(min=1)
@@ -150,14 +153,15 @@ class ParesABSA:
 
     def guardar(self, carpeta) -> None:
         self.model.save_pretrained(carpeta); self.tok.save_pretrained(carpeta)
-        json.dump({"clave": self.clave, "checkpoint": self.ckpt, "clases": CLASES, "pregunta": PREGUNTA,
+        json.dump({"clave": self.clave, "checkpoint": self.ckpt, "clases": CLASES, "pregunta": self.preguntas,
                    "minusculas": self.minusculas, "max_len": self.max_len},
                   open(carpeta / "absa_config.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
     @classmethod
     def cargar(cls, carpeta) -> "ParesABSA":
         cfg = json.load(open(carpeta / "absa_config.json", encoding="utf-8"))
-        m = cls(cfg["clave"], max_len=cfg["max_len"])
+        # las preguntas con las que se entrenó viajan con el modelo: si PREGUNTA cambia, este modelo no se entera
+        m = cls(cfg["clave"], max_len=cfg["max_len"], preguntas=cfg.get("pregunta"))
         m.tok = AutoTokenizer.from_pretrained(carpeta)
         m.model = AutoModelForSequenceClassification.from_pretrained(carpeta).to(DEVICE)
         m._limitar_largo()

@@ -110,7 +110,8 @@ La tabla completa (SBERT y todas las variantes) está en [reports/resultados.md]
 6. **Con suficientes datos, el parche sobra.** Con 1.250 reseñas, el híbrido de BETO queda por debajo del modelo solo (0,69 contra 0,71). Por eso la app usa BETO sin umbrales ni regla (hoy, el entrenado con 1.450 reseñas). El parche fue útil mientras faltaban datos.
 7. **Validación cruzada no es lo mismo que generalizar.** Con 1.250 reseñas, BETO mejoró mucho en la validación cruzada pero se estancó en ~0,43 en los casos difíciles, y seguía fallando "No me gustó cómo me atendieron" (atención **pos**).
 8. **Medir, diagnosticar y atacar: la negación.** La prueba de pares mínimos mostró que BETO (1.250) ya entendía el 89 % de las negaciones simples, pero solo el 20 % de las que niegan algo negativo ("nunca tuve problemas", "no es nada caro"). En sus datos de entrenamiento había **solo 9 ejemplos** de ese tipo y 13 de atención negada. Con 200 reseñas reales dirigidas (lote 4), BETO pasa a **100 % de pares negados** y 80 % en "niega algo negativo", sube de 0,43 a **0,56 en los casos difíciles**, y en la validación cruzada queda igual (dentro del ruido). Arreglar un fenómeno con datos dirigidos no empeoró el resto. Un caso límite: "No me arrepiento de la compra" ahora sale calidad pos. La guía lo considera un elogio general (sin aspecto), pero en una reseña de producto es una lectura razonable, así que no se trata como un error a corregir.
-9. **Ojo con el ruido.** Cada modelo se entrenó con una sola semilla, y corregir una sola etiqueta llegó a mover el F1 en ~0,03. Las diferencias menores a eso no son concluyentes.
+9. **Ojo con el ruido.** Con los folds fijos, cambiar la semilla de BETO mueve el F1 macro apenas ±0,003 a ±0,007 (3 semillas, punto 10). Pero el desvío entre folds es de ~0,04, y corregir una sola etiqueta llegó a mover el F1 en ~0,03: 500 reseñas de evaluación son pocas. Las diferencias menores a ~0,02 entre modelos no son concluyentes.
+10. **¿Importa cómo se redacta la pregunta?** ([src/preguntas.py](src/preguntas.py), [reports/preguntas.md](reports/preguntas.md)) Se entrenó BETO (1.450) con 4 redacciones de la pregunta del par, 3 semillas cada una y los mismos folds. Solo el nombre del aspecto ("atención"): 0,695 ± 0,007. La descripción corta actual ("atención del vendedor, devoluciones y garantía"): 0,707 ± 0,003. Una **pregunta natural** ("¿Qué opina de la atención del vendedor?"): **0,722 ± 0,006**. El criterio completo de la guía: 0,716 ± 0,020. La pregunta natural le gana a la actual **en las 3 semillas** (+0,016 en promedio), y la mejora se concentra en los aspectos raros: detección de atención 0,61 → 0,66 y de descripción 0,66 → 0,70. Una posible lectura: BETO se pre-entrenó con texto corrido, donde una pregunta es más natural que una lista de palabras. Sumar más detalle (el criterio de la guía) no ayudó de forma estable: fue la variante que más cambió entre semillas. La diferencia es chica y se mide sobre las mismas 500 reseñas, así que la app todavía usa la pregunta actual.
 
 ### Cómo se ajustaron los transformers y el híbrido
 
@@ -118,7 +119,7 @@ La tabla completa (SBERT y todas las variantes) está en [reports/resultados.md]
 - **Híbrido** ([src/posproceso.py](src/posproceso.py), detalle en [reports/posproceso.md](reports/posproceso.md) y [posproceso_lote2.md](reports/posproceso_lote2.md)): se aplica sobre las probabilidades del modelo ya entrenado.
   - **Umbral por aspecto:** el aspecto se marca si P(ausente) < *t*. El *t* de cada fold se elige con las predicciones de los otros 4 folds, así que las etiquetas evaluadas nunca intervienen.
   - **Regla para `atencion`:** palabras clave escritas antes de ver los resultados y sin ajustar. La regla solo decide *si* se menciona el aspecto; la polaridad la decide el transformer.
-  - **Sin elegir a posteriori:** la combinación de la tabla (umbrales + regla en unión) se fijó de antemano, para no quedarme con la que mejor dio.
+  - **Sin elegir a posteriori:** la combinación de la tabla (umbrales + regla en unión) se fijó de antemano, para no quedarse con la que mejor dio.
 
 Las predicciones de cada modelo sobre los casos difíciles están en [reports/casos_dificiles_pred.csv](reports/casos_dificiles_pred.csv).
 
@@ -135,6 +136,7 @@ python -m src.eda            # reports/eda.md + figura
 python -m src.baseline       # líneas base (--rapido saltea SBERT; --lote2 / --lote3 suman lotes)
 python -m src.finetune       # BETO y RoBERTuito (GPU: ~7 min en una RTX 3080 Ti; CPU: horas). --lote2 / --lote3 / --lote4
 python -m src.negaciones     # prueba de negaciones (pares mínimos) sobre los modelos guardados
+python -m src.preguntas      # ¿importa la redacción de la pregunta? 4 variantes × 3 semillas (~2 h con GPU)
 python -m src.posproceso     # umbrales + regla de atención (--lote2 / --lote3 según el modelo)
 python -m src.reporte        # tabla conjunta reports/resultados.md + figura
 pytest -q                    # tests
@@ -168,6 +170,7 @@ La app tiene dos pestañas: **una reseña** (etiquetas por aspecto y un gráfico
 │   ├── lote3.py                600 reseñas con etiquetas "plata" del LLM + revisión humana
 │   ├── lote4.py                200 reseñas con negaciones (etiquetas "plata")
 │   ├── negaciones.py           prueba de negaciones con pares mínimos (CheckList)
+│   ├── preguntas.py            ablation de la redacción de la pregunta (4 variantes × 3 semillas)
 │   └── reporte.py              tabla conjunta + figura
 ├── video/demo.py               video del proyecto (Manim) → assets/demo.mp4 y demo.gif
 └── tests/
@@ -182,7 +185,8 @@ La app tiene dos pestañas: **una reseña** (etiquetas por aspecto y un gráfico
 - [x] **Etiquetas "plata":** 600 reseñas reales anotadas por un LLM, validadas con una revisión humana ciega (kappa 0,63–0,94) y con un control de "estilo del anotador".
 - [x] **Negaciones:** prueba de pares mínimos + lote 4 dirigido (pares negados 89 % → 100 %, casos difíciles 0,43 → 0,56).
 - [ ] **Descripción positiva implícita:** "me llegó el pedido correspondiente" todavía no se detecta como descripción pos.
-- [ ] **Robustez:** promediar varias semillas (las diferencias < 0,03 hoy no son concluyentes).
+- [x] **Redacción de la pregunta y semillas:** 4 variantes × 3 semillas. La pregunta natural es la mejor (+0,016) y la variación entre semillas es de ±0,003 a ±0,02.
+- [ ] **Pregunta natural en la app:** re-entrenar el modelo final con ella y repetir la prueba de negaciones y los casos difíciles.
 - [ ] **LLM sin entrenar:** comparar F1, costo y latencia contra el modelo ajustado.
 - [ ] **Deploy** de la app en un Hugging Face Space.
 

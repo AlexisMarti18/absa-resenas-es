@@ -215,6 +215,8 @@ En cada ronda: 1.350 reseñas × 5 = **6.750 pares**.
 - **La descripción da pistas.** Mencionar "devoluciones y garantía" o "talla, foto, piezas incluidas" le indica al modelo qué cuenta para cada aspecto, más que el nombre solo.
 - **La pregunta nunca se recorta.** Si la reseña supera el largo máximo, se corta la reseña y no la pregunta (`truncation="only_second"`).
 
+> **¿Importa cómo se redacta?** Se probaron 4 redacciones con 3 semillas cada una ([reports/preguntas.md](../reports/preguntas.md)). Una pregunta natural ("¿Qué opina de la atención del vendedor?") rinde un poco mejor que la descripción actual (F1 macro 0,722 contra 0,707) y la diferencia se repite en las 3 semillas. Solo el nombre del aspecto rinde algo menos (0,695).
+
 ---
 
 ## 6. Cómo aprende (el entrenamiento en sí)
