@@ -180,31 +180,31 @@ flowchart LR
 
 ### Qué es exactamente la "pregunta"
 
-En el diagrama aparece abreviada ("¿envío?"), pero no es una pregunta con signos: es una **descripción corta del aspecto** que resume su criterio en la [guía de anotación](guia_anotacion.md). Están definidas en [`src/finetune.py`](../src/finetune.py) (`PREGUNTA`):
+En el diagrama aparece abreviada ("¿envío?"). El modelo de la app recibe una **pregunta en lenguaje natural** por aspecto (definidas en [`src/preguntas.py`](../src/preguntas.py), variante C). Las preguntas se guardan dentro de cada modelo, porque son parte de lo que aprendió:
 
-| Aspecto | Texto que recibe el modelo como "pregunta" |
-|---|---|
-| calidad | calidad y funcionamiento del producto |
-| precio | precio y relación calidad-precio |
-| envío | envío, entrega y estado del paquete |
-| atención | atención del vendedor, devoluciones y garantía |
-| descripción | coincide con lo publicado: talla, foto, piezas incluidas |
+| Aspecto | Texto que recibe el modelo como "pregunta" | Versión anterior (descripción corta) |
+|---|---|---|
+| calidad | ¿Qué opina de la calidad del producto? | calidad y funcionamiento del producto |
+| precio | ¿Qué opina del precio? | precio y relación calidad-precio |
+| envío | ¿Qué opina del envío? | envío, entrega y estado del paquete |
+| atención | ¿Qué opina de la atención del vendedor? | atención del vendedor, devoluciones y garantía |
+| descripción | ¿El producto coincide con lo publicado? | coincide con lo publicado: talla, foto, piezas incluidas |
 
 El modelo recibe **dos textos pegados**, separados por un token especial, en el mismo formato que BERT usó en su pre-entrenamiento para relacionar dos frases:
 
 ```
-[CLS] envío, entrega y estado del paquete [SEP] Funciona de diez, aunque el envío tardó una semana [SEP]
+[CLS] ¿Qué opina del envío? [SEP] Funciona de diez, aunque el envío tardó una semana [SEP]
 ```
 
 Así, una sola reseña genera 5 ejemplos de entrenamiento: la misma reseña con cada una de las 5 preguntas.
 
 | Primer texto (la "pregunta") | Segundo texto | Respuesta correcta |
 |---|---|---|
-| calidad y funcionamiento del producto | Funciona de diez, aunque el envío tardó… | **pos** |
-| precio y relación calidad-precio | (la misma reseña) | ausente |
-| envío, entrega y estado del paquete | (la misma reseña) | **neg** |
-| atención del vendedor, devoluciones… | (la misma reseña) | ausente |
-| coincide con lo publicado: talla… | (la misma reseña) | ausente |
+| ¿Qué opina de la calidad del producto? | Funciona de diez, aunque el envío tardó… | **pos** |
+| ¿Qué opina del precio? | (la misma reseña) | ausente |
+| ¿Qué opina del envío? | (la misma reseña) | **neg** |
+| ¿Qué opina de la atención del vendedor? | (la misma reseña) | ausente |
+| ¿El producto coincide con lo publicado? | (la misma reseña) | ausente |
 
 En cada ronda: 1.350 reseñas × 5 = **6.750 pares**.
 
@@ -212,10 +212,10 @@ En cada ronda: 1.350 reseñas × 5 = **6.750 pares**.
 
 - **Un solo modelo para los 5 aspectos.** Lo que aprende de polaridad con los aspectos frecuentes (calidad, envío) lo aprovechan los raros (atención, descripción), que tienen pocos ejemplos.
 - **Se fija en la parte del texto correcta.** La atención del transformer cruza los dos textos: con la pregunta de envío pesa "el envío tardó"; con la de calidad, "funciona de diez".
-- **La descripción da pistas.** Mencionar "devoluciones y garantía" o "talla, foto, piezas incluidas" le indica al modelo qué cuenta para cada aspecto, más que el nombre solo.
+- **La pregunta orienta al modelo.** Le indica qué aspecto buscar. Una pregunta natural rinde más que el nombre solo o que una lista de palabras clave (ver abajo).
 - **La pregunta nunca se recorta.** Si la reseña supera el largo máximo, se corta la reseña y no la pregunta (`truncation="only_second"`).
 
-> **¿Importa cómo se redacta?** Se probaron 4 redacciones con 3 semillas cada una ([reports/preguntas.md](../reports/preguntas.md)). Una pregunta natural ("¿Qué opina de la atención del vendedor?") rinde un poco mejor que la descripción actual (F1 macro 0,722 contra 0,707) y la diferencia se repite en las 3 semillas. Solo el nombre del aspecto rinde algo menos (0,695).
+> **¿Importa cómo se redacta?** Se probaron 4 redacciones con 3 semillas cada una ([reports/preguntas.md](../reports/preguntas.md)). Una pregunta natural ("¿Qué opina de la atención del vendedor?") rinde un poco mejor que la descripción corta (F1 macro 0,722 contra 0,707) y la diferencia se repite en las 3 semillas. Solo el nombre del aspecto rinde algo menos (0,695). En negaciones y casos difíciles empatan, así que la app pasó a usar la pregunta natural.
 
 ---
 

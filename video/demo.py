@@ -3,8 +3,9 @@
     manim -qh -r 1080,1080 --fps 30 video/demo.py Demo                    # MP4 cuadrado
     manim -ql -r 540,540 --fps 12 --format gif video/demo.py Demo         # GIF liviano
 
-Los números que aparecen son reales: la reseña de ejemplo es la salida de BETO (1.450 reseñas)
-y el balance sale de correr ese modelo sobre 300 reseñas del split test (ver DATOS_DASHBOARD).
+Los números que aparecen son reales: la reseña de ejemplo es la salida de BETO (1.450 reseñas, pregunta
+natural), las preguntas son las que recibe ese modelo y el balance sale de correrlo sobre 300 reseñas del
+split test (ver DATOS_DASHBOARD).
 """
 from manim import (BOLD, DOWN, LEFT, RIGHT, UP, AddTextLetterByLetter, Circle, Create, FadeIn,
                    FadeOut, GrowFromEdge, LaggedStart, Line, Rectangle, RoundedRectangle, Scene, Text,
@@ -23,10 +24,13 @@ ASPECTOS = ["calidad", "precio", "envío", "atención", "descripción"]
 RESENA = ["El producto es muy bueno,", "pero no me gustó cómo me atendieron", "y la caja llegó rota."]
 TRAMOS = {"El producto es muy bueno": POS, "no me gustó cómo me atendieron": NEG, "la caja llegó rota": NEG}
 PREDICCION = {"calidad": "pos", "precio": "", "envío": "neg", "atención": "neg", "descripción": ""}
-# BETO (1.450 reseñas) sobre 300 reseñas del split test (random_state=0)
-DATOS_DASHBOARD = {"calidad": (99, 65, 93), "precio": (40, 3, 11), "envío": (26, 0, 20),
-                   "atención": (6, 0, 9), "descripción": (26, 6, 40)}      # (pos, neu, neg)
-PCT_CON_QUEJA = 46
+# BETO (1.450 reseñas, pregunta natural) sobre 300 reseñas del split test (random_state=0)
+DATOS_DASHBOARD = {"calidad": (108, 63, 81), "precio": (40, 6, 8), "envío": (28, 0, 20),
+                   "atención": (5, 0, 9), "descripción": (15, 1, 30)}      # (pos, neu, neg)
+PCT_CON_QUEJA = 42
+PREGUNTAS = {"calidad": "¿Qué opina de la calidad del producto?", "precio": "¿Qué opina del precio?",
+             "envío": "¿Qué opina del envío?", "atención": "¿Qué opina de la atención del vendedor?",
+             "descripción": "¿El producto coincide con lo publicado?"}   # las mismas que src/preguntas.py
 NOMBRE_POL = {"pos": "elogio", "neg": "queja", "neu": "neutro"}
 COLOR_POL = {"pos": POS, "neg": NEG, "neu": NEU, "": AUS}
 
@@ -100,23 +104,30 @@ class Demo(Scene):
         filas = VGroup()
         for a in ASPECTOS:
             pol = PREDICCION[a]
-            preg = texto(f"¿{a}?", 30)
+            preg = texto(PREGUNTAS[a], 22)
             punto = Circle(radius=0.16, fill_color=COLOR_POL[pol], fill_opacity=1, stroke_width=0)
-            resp = texto(NOMBRE_POL.get(pol, "no menciona"), 28, COLOR_POL[pol] if pol else GRIS,
+            resp = texto(NOMBRE_POL.get(pol, "no menciona"), 24, COLOR_POL[pol] if pol else GRIS,
                          "BOLD" if pol else "NORMAL")
             filas.add(VGroup(preg, punto, resp))
-        y_ini = enc.get_bottom()[1] - 0.75
+        y_ini = enc.get_bottom()[1] - 0.7
+        ancho = max(f[0].width for f in filas)
+        if ancho > 4.3:                                      # que la pregunta más larga entre en su columna
+            for f in filas:
+                f[0].scale(4.3 / ancho)
         for i, (preg, punto, resp) in enumerate(filas):      # grilla fija: columnas alineadas
-            y = y_ini - 0.62 * i
-            preg.move_to([-0.15, y, 0], aligned_edge=RIGHT)
-            punto.move_to([0.3, y, 0])
-            resp.move_to([0.65, y, 0], aligned_edge=LEFT)
+            y = y_ini - 0.58 * i
+            preg.move_to([0.85, y, 0], aligned_edge=RIGHT)
+            punto.move_to([1.22, y, 0])
+            resp.move_to([1.5, y, 0], aligned_edge=LEFT)
         self.play(FadeIn(enc), run_time=0.4)
         for f in filas:
             self.play(FadeIn(f[0]), run_time=0.15)
             self.play(Create(f[1]), FadeIn(f[2], shift=LEFT * 0.2), run_time=0.3)
-        self.wait(1.4)
-        self.play(FadeOut(VGroup(enc, filas, self.resena_chica)), run_time=0.5)
+        nota = parrafo(["Preguntar en lenguaje natural rindió más", "que una lista de palabras clave"], 20)
+        nota.next_to(filas, DOWN, buff=0.45)
+        self.play(FadeIn(nota, shift=UP * 0.15), run_time=0.5)
+        self.wait(1.6)
+        self.play(FadeOut(VGroup(enc, filas, nota, self.resena_chica)), run_time=0.5)
 
     # 4 ── dashboard ────────────────────────────────────────────────────────────────────────────────────
     def dashboard(self):
@@ -164,8 +175,8 @@ class Demo(Scene):
     def resultados(self):
         enc = texto("Qué se logró", 34, peso="BOLD").to_edge(UP, buff=0.8)
         items = [("1.450", "reseñas anotadas\n(humano + LLM validado)"),
-                 ("0,55 → 0,70", "F1 macro por aspecto"),
-                 ("47% → 100%", "negaciones bien resueltas")]
+                 ("0,55 → 0,72", "F1 macro por aspecto"),
+                 ("56% → 93%", "negaciones bien resueltas\n(media de 3 semillas)")]
         bloques = VGroup()
         for grande, chico in items:
             g = texto(grande, 46, POS, "BOLD")

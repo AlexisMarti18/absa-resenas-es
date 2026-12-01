@@ -17,6 +17,7 @@
 | RoBERTuito fine-tuned + lotes 2 y 3                  |          0.801 |          0.689 |       0.752 |           0.031 |             0.679 |             0.522 |           0.622 |
 | BETO fine-tuned + lotes 2 a 4                        |          0.806 |          0.739 |       0.763 |           0.041 |             0.698 |             0.556 |           0.622 |
 | RoBERTuito fine-tuned + lotes 2 a 4                  |          0.796 |          0.709 |       0.759 |           0.026 |             0.688 |             0.609 |           0.689 |
+| BETO fine-tuned + lotes 2 a 4 + pregunta natural     |          0.828 |          0.745 |       0.775 |         nan     |             0.722 |             0.584 |           0.667 |
 | BETO + umbrales + regla atención                     |          0.748 |          0.683 |       0.71  |           0.037 |             0.609 |             0.396 |           0.556 |
 | RoBERTuito + umbrales + regla atención               |          0.713 |          0.655 |       0.672 |           0.027 |             0.555 |             0.42  |           0.533 |
 | BETO + umbrales + regla atención + lote 2            |          0.76  |          0.671 |       0.698 |           0.051 |             0.619 |             0.467 |           0.578 |

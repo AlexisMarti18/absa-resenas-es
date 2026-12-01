@@ -50,7 +50,9 @@ div[data-testid="stDialog"] video {max-height: 72vh; width: auto !important; max
 """, unsafe_allow_html=True)
 
 # nombre visible -> (carpeta del modelo, ¿aplicar umbrales + regla?). Con 1.250 reseñas el parche ya no suma.
-AJUSTADOS = {"BETO (1.450 reseñas)": ("beto_lote4", False), "RoBERTuito (1.450 reseñas)": ("robertuito_lote4", False),
+# El primero usa la pregunta natural ("¿Qué opina de…?"); las preguntas viajan dentro de cada modelo guardado.
+AJUSTADOS = {"BETO (1.450 reseñas)": ("beto_natural", False), "BETO (1.450, pregunta anterior)": ("beto_lote4", False),
+             "RoBERTuito (1.450 reseñas)": ("robertuito_lote4", False),
              "BETO (1.250 reseñas)": ("beto_lote3", False),
              "BETO híbrido (650 reseñas)": ("beto_lote2", True), "BETO híbrido (500 reseñas)": ("beto", True)}
 DISPONIBLES = [n for n, (c, _) in AJUSTADOS.items() if (MODELS / "finetuned" / c / "absa_config.json").exists()]
@@ -123,7 +125,7 @@ st.markdown("""
   <h1>🛒 ¿De qué se quejan tus clientes?</h1>
   <p>Las estrellas dan un número. Los aspectos dicen qué arreglar: calidad, precio, envío, atención y descripción.</p>
   <span class="badge">BETO fine-tuned</span><span class="badge">1.450 reseñas anotadas</span>
-  <span class="badge">F1 macro 0,55 → 0,70</span><span class="badge">Negaciones 47 % → 100 %</span>
+  <span class="badge">F1 macro 0,55 → 0,72</span><span class="badge">Negaciones 56 % → 93 %</span>
 </div>
 """, unsafe_allow_html=True)
 
@@ -254,7 +256,10 @@ with tab3:
         ft = pd.read_csv(REPORTS / "resultados_finetune.csv").set_index("modelo")
         pp = pd.read_csv(REPORTS / "resultados_posproceso.csv").set_index("modelo")
         pq = pd.read_csv(REPORTS / "preguntas.csv")
-        neg = pd.read_csv(REPORTS / "negaciones.csv").set_index("modelo")
+        sem = pd.read_csv(REPORTS / "semillas_final.csv", dtype={"resenas": str})
+        sem["modelo"] = "BETO (" + sem.resenas + ")"
+        sem.loc[sem.variante.str.startswith("C."), "modelo"] = "BETO (1.450, pregunta natural)"
+        neg = sem.groupby("modelo", sort=False).mean(numeric_only=True)          # media de 3 semillas
         k1 = pd.read_csv(REPORTS / "acuerdo_kappa.csv").set_index("aspecto")
         k3 = pd.read_csv(REPORTS / "acuerdo_lote3_kappa.csv").set_index("aspecto")
         return ft, pp, pq, neg, k1, k3
@@ -270,9 +275,9 @@ with tab3:
     c1.metric("Reseñas anotadas", "1.450", "lotes 1 a 4", delta_color="off", delta_arrow="off")
     c2.metric("Acuerdo humano–LLM", f"κ {k1.kappa.mean():.2f}".replace(".", ","), "promedio",
               delta_color="off", delta_arrow="off")
-    c3.metric("F1 macro", f"{ft.loc['BETO fine-tuned + lotes 2 a 4', 'tuplas_f1_macro']:.2f}".replace(".", ","),
+    c3.metric("F1 macro", f"{ft.loc['BETO fine-tuned + lotes 2 a 4 + pregunta natural', 'tuplas_f1_macro']:.2f}".replace(".", ","),
               f"desde {ft.loc['BETO fine-tuned', 'tuplas_f1_macro']:.2f}".replace(".", ","))
-    c4.metric("Negaciones", f"{neg.loc['BETO (1.250 + lote 4)', 'pares_completos']:.0f}%",
+    c4.metric("Negaciones", f"{neg.loc['BETO (1.450, pregunta natural)', 'pares_completos']:.0f}%",
               f"desde {neg.loc['BETO (500)', 'pares_completos']:.0f}%")
 
     st.subheader("Cómo fue mejorando")
@@ -287,17 +292,18 @@ with tab3:
          "Lote 3: 600 etiquetas «plata» del LLM"),
         ("1.450 reseñas", ft.loc["BETO fine-tuned + lotes 2 a 4", "tuplas_f1_macro"], None,
          "Lote 4: 200 reseñas con negaciones"),
-        ("+ pregunta natural", natural.mean(), natural.std(ddof=1), "«¿Qué opina de…?» (media de 3 semillas)"),
+        ("+ pregunta natural", natural.mean(), natural.std(ddof=1), "«¿Qué opina de…?» (media de 3 semillas). Es el modelo de la app"),
     ], columns=["etapa", "f1", "std", "nota"])
     st.plotly_chart(gr.evolucion(puntos), width="stretch", config={"displayModeBar": False})
 
     c1, c2 = st.columns(2, gap="large")
     with c1:
         st.subheader("Negaciones")
-        st.caption("Prueba de pares mínimos: frases que solo cambian por la negación. Nunca se usan para entrenar.")
-        n = neg.loc[["BETO (500)", "BETO (1.250)", "BETO (1.250 + lote 4)"]].rename(
-            index={"BETO (1.250 + lote 4)": "BETO (1.450)"})
-        st.plotly_chart(gr.barras_agrupadas(n, {"negadas": "Negadas", "niega_negativo": "Niega algo negativo",
+        st.caption("Prueba de pares mínimos: frases que solo cambian por la negación. Nunca se usan para entrenar. "
+                   "Media de 3 semillas: con una sola, el resultado variaba hasta 40 puntos.")
+        n = neg.loc[["BETO (500)", "BETO (1.250)", "BETO (1.450, pregunta natural)"]].rename(
+            index={"BETO (1.450, pregunta natural)": "BETO (1.450)"})
+        st.plotly_chart(gr.barras_agrupadas(n, {"pares_completos": "Pares negados", "niega_negativo": "Niega algo negativo",
                                                 "negadas_atencion": "Atención negada"},
                                             ["#cbd5e1", "#94a3b8", "#2a9d8f"], rango=(0, 115)),
                         width="stretch", config={"displayModeBar": False})

@@ -16,7 +16,7 @@ from src.config import MODELS, REPORTS, ROOT
 
 PRUEBA = ROOT / "data" / "evaluacion" / "negaciones.csv"
 MODELOS = {"beto": "BETO (500)", "beto_lote2": "BETO (650)", "beto_lote3": "BETO (1.250)",
-           "robertuito_lote3": "RoBERTuito (1.250)", "beto_lote4": "BETO (1.250 + lote 4)",
+           "robertuito_lote3": "RoBERTuito (1.250)", "beto_lote4": "BETO (1.250 + lote 4)", "beto_natural": "BETO (1.450, pregunta natural)",
            "robertuito_lote4": "RoBERTuito (1.250 + lote 4)"}
 
 

@@ -1,0 +1,13 @@
+resenas,variante,semilla,casos_tuplas_f1,afirmadas,negadas,niega_negativo,pares_completos,negadas_atencion
+500,B. Descripción corta (actual),1,0.442,63,68,60,58,0
+500,B. Descripción corta (actual),2,0.267,68,68,40,63,33
+500,B. Descripción corta (actual),42,0.353,47,68,60,47,17
+1.250,B. Descripción corta (actual),1,0.588,100,100,80,100,100
+1.250,B. Descripción corta (actual),2,0.552,95,100,40,95,100
+1.250,B. Descripción corta (actual),42,0.432,100,89,20,89,67
+1.450,B. Descripción corta (actual),1,0.581,95,89,40,89,83
+1.450,B. Descripción corta (actual),2,0.524,100,89,60,89,83
+1.450,B. Descripción corta (actual),42,0.652,100,100,80,100,100
+1.450,C. Pregunta natural,1,0.545,100,95,60,95,83
+1.450,C. Pregunta natural,2,0.651,100,95,80,95,83
+1.450,C. Pregunta natural,42,0.562,95,89,40,89,67
