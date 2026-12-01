@@ -140,7 +140,7 @@ flowchart TB
 
 - **Qué son:** *transformers* de unos 110 millones de parámetros, **pre-entrenados en español** por otros equipos. [BETO](https://huggingface.co/dccuchile/bert-base-spanish-wwm-cased) (Universidad de Chile) aprendió con un corpus grande de textos en español; [RoBERTuito](https://huggingface.co/pysentimiento/robertuito-base-uncased) (equipo de pysentimiento), con millones de tweets en español. En ese pre-entrenamiento aprendieron cómo funciona el idioma completando palabras tapadas, no a clasificar reseñas.
 - **Qué es el fine-tuning:** se les agrega una "cabeza" de clasificación (4 salidas: ausente, pos, neg, neu) y **se sigue entrenando el modelo completo**, los 110 millones de parámetros, con los pares `(pregunta, reseña)` (sección 5). Arranca sabiendo español y termina especializado en esta tarea.
-- **Por qué rinde más:** a diferencia de SBERT, recibe la pregunta ("¿envío?") junto con la reseña y puede **atender a la parte del texto que importa** para esa pregunta.
+- **Por qué rinde más:** a diferencia de SBERT, recibe la pregunta (una descripción del aspecto, ver sección 5) junto con la reseña y puede **atender a la parte del texto que importa** para esa pregunta.
 - **Costo:** necesita GPU. En la RTX 3080 Ti, unos 30 segundos por ronda; sin GPU, horas.
 
 ### El híbrido: BETO fine-tuned + dos ajustes
@@ -165,7 +165,7 @@ No es un modelo nuevo: es **BETO fine-tuned** con dos correcciones aplicadas sob
 
 ## 5. Cómo "ve" una reseña el modelo
 
-El modelo no lee la reseña una sola vez. Se le hacen **5 preguntas**, una por aspecto, y para cada una elige entre 4 respuestas:
+El modelo no lee la reseña una sola vez. Se le hacen **5 preguntas**, una por cada aspecto (las 5 siempre, no solo las de los aspectos difíciles), y para cada una elige entre 4 respuestas: ausente, pos, neg o neu.
 
 ```mermaid
 %%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 12}, "themeVariables": {"fontFamily": "arial"}}}%%
@@ -178,7 +178,42 @@ flowchart LR
     R --> P5["¿descripción?"] --> A5["— ausente"]
 ```
 
-Por eso, por cada reseña hay **5 ejemplos de entrenamiento** (uno por pregunta). En cada ronda: 1.350 reseñas × 5 = **6.750 pares**. La ventaja de preguntar por aspecto es que el modelo aprende a fijarse en la parte del texto que habla de *ese* aspecto: "funciona de diez" para calidad, "el envío tardó" para envío.
+### Qué es exactamente la "pregunta"
+
+En el diagrama aparece abreviada ("¿envío?"), pero no es una pregunta con signos: es una **descripción corta del aspecto** que resume su criterio en la [guía de anotación](guia_anotacion.md). Están definidas en [`src/finetune.py`](../src/finetune.py) (`PREGUNTA`):
+
+| Aspecto | Texto que recibe el modelo como "pregunta" |
+|---|---|
+| calidad | calidad y funcionamiento del producto |
+| precio | precio y relación calidad-precio |
+| envío | envío, entrega y estado del paquete |
+| atención | atención del vendedor, devoluciones y garantía |
+| descripción | coincide con lo publicado: talla, foto, piezas incluidas |
+
+El modelo recibe **dos textos pegados**, separados por un token especial, en el mismo formato que BERT usó en su pre-entrenamiento para relacionar dos frases:
+
+```
+[CLS] envío, entrega y estado del paquete [SEP] Funciona de diez, aunque el envío tardó una semana [SEP]
+```
+
+Así, una sola reseña genera 5 ejemplos de entrenamiento: la misma reseña con cada una de las 5 preguntas.
+
+| Primer texto (la "pregunta") | Segundo texto | Respuesta correcta |
+|---|---|---|
+| calidad y funcionamiento del producto | Funciona de diez, aunque el envío tardó… | **pos** |
+| precio y relación calidad-precio | (la misma reseña) | ausente |
+| envío, entrega y estado del paquete | (la misma reseña) | **neg** |
+| atención del vendedor, devoluciones… | (la misma reseña) | ausente |
+| coincide con lo publicado: talla… | (la misma reseña) | ausente |
+
+En cada ronda: 1.350 reseñas × 5 = **6.750 pares**.
+
+### Por qué así y no con 5 modelos separados
+
+- **Un solo modelo para los 5 aspectos.** Lo que aprende de polaridad con los aspectos frecuentes (calidad, envío) lo aprovechan los raros (atención, descripción), que tienen pocos ejemplos.
+- **Se fija en la parte del texto correcta.** La atención del transformer cruza los dos textos: con la pregunta de envío pesa "el envío tardó"; con la de calidad, "funciona de diez".
+- **La descripción da pistas.** Mencionar "devoluciones y garantía" o "talla, foto, piezas incluidas" le indica al modelo qué cuenta para cada aspecto, más que el nombre solo.
+- **La pregunta nunca se recorta.** Si la reseña supera el largo máximo, se corta la reseña y no la pregunta (`truncation="only_second"`).
 
 ---
 
