@@ -143,7 +143,12 @@ pytest -q                    # tests
 streamlit run app/streamlit_app.py
 ```
 
-La app tiene dos pestañas: **una reseña** (etiquetas por aspecto y un gráfico de qué tan seguro está el modelo) y un **dashboard** a partir de un CSV (columna `texto`) o de una muestra del dataset, con indicadores, un balance de quejas y elogios por aspecto y un mapa de calor de quejas según las estrellas. Los gráficos son de Plotly ([app/graficos.py](app/graficos.py)). Si corriste `src.finetune` y `src.posproceso`, en la barra lateral aparecen también los modelos ajustados con su posproceso (se guardan en `models/`, que no se versiona).
+La app tiene tres pestañas, con gráficos de Plotly ([app/graficos.py](app/graficos.py)):
+- **Una reseña:** ejemplos para probar, las etiquetas por aspecto, **qué palabras pesaron** en cada respuesta (gradientes integrados, [src/explicar.py](src/explicar.py)) y qué tan seguro está el modelo.
+- **Muchas reseñas:** dashboard a partir de un CSV (columna `texto`, y opcionalmente `estrellas`) o de una muestra del dataset. Tiene indicadores, el balance de quejas y elogios por aspecto (con un clic en una barra se ven esas reseñas), un flujo estrellas → aspecto → tono y un mapa de calor de quejas según las estrellas.
+- **Cómo se hizo:** la evolución del F1, la prueba de negaciones, el acuerdo humano–LLM, el experimento de preguntas y el video.
+
+Los modelos ajustados aparecen en la barra lateral si antes se corrió `src.finetune` (se guardan en `models/`, que no se versiona).
 
 ## Estructura
 
@@ -171,6 +176,7 @@ La app tiene dos pestañas: **una reseña** (etiquetas por aspecto y un gráfico
 │   ├── lote4.py                200 reseñas con negaciones (etiquetas "plata")
 │   ├── negaciones.py           prueba de negaciones con pares mínimos (CheckList)
 │   ├── preguntas.py            ablation de la redacción de la pregunta (4 variantes × 3 semillas)
+│   ├── explicar.py             qué palabras pesaron (gradientes integrados), usado en la app
 │   └── reporte.py              tabla conjunta + figura
 ├── video/demo.py               video del proyecto (Manim) → assets/demo.mp4 y demo.gif
 └── tests/
