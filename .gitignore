@@ -11,3 +11,6 @@ data/anotaciones/*_con_texto.csv
 
 models/
 .env
+
+video/capturas/
+video/.perfil_chrome/

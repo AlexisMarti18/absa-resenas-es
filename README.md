@@ -149,6 +149,10 @@ pytest -q                    # tests
 streamlit run app/streamlit_app.py
 ```
 
+<p align="center"><img src="assets/demo_app.gif" width="760" alt="Demo de la app: dos reseñas analizadas por aspecto y el dashboard"></p>
+
+*Demo grabada sobre la app real ([video en MP4](assets/demo_app.mp4)): se maneja Chrome por su protocolo de depuración ([video/grabar_demo.py](video/grabar_demo.py)) y se monta con zooms y cursor ([video/montar_demo.py](video/montar_demo.py)).*
+
 La app tiene tres pestañas, con gráficos de Plotly ([app/graficos.py](app/graficos.py)):
 - **Una reseña:** ejemplos para probar, las etiquetas por aspecto, **qué palabras pesaron** en cada respuesta (gradientes integrados, [src/explicar.py](src/explicar.py)) y qué tan seguro está el modelo.
 - **Muchas reseñas:** dashboard a partir de un CSV (columna `texto`, y opcionalmente `estrellas`) o de una muestra del dataset. Tiene indicadores, el balance de quejas y elogios por aspecto (con un clic en una barra se ven esas reseñas), un flujo estrellas → aspecto → tono y un mapa de calor de quejas según las estrellas.
@@ -186,6 +190,8 @@ Los modelos ajustados aparecen en la barra lateral si antes se corrió `src.fine
 │   ├── explicar.py             qué palabras pesaron (gradientes integrados), usado en la app
 │   └── reporte.py              tabla conjunta + figura
 ├── video/demo.py               video del proyecto (Manim) → assets/demo.mp4 y demo.gif
+├── video/grabar_demo.py        captura la app real con Chrome (CDP) para la demo
+├── video/montar_demo.py        monta la demo con zooms y cursor → assets/demo_app.mp4 y .gif
 └── tests/
 ```
 
