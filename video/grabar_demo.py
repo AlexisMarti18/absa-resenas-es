@@ -103,12 +103,17 @@ class Grabador:
         self.clic(cx, cy)
         self.tecla("a", "KeyA", 65, mod=2)              # Ctrl+A
         self.tecla("Delete", "Delete", 46)
-        time.sleep(0.2)
+        # mientras se escribe, los resultados de la reseña anterior quedan atenuados (todavía no se aplicó el texto)
+        self.cdp.js("""(() => { const c = document.querySelector('textarea').closest('[data-testid="stElementContainer"]');
+            for (let e = c.nextElementSibling; e; e = e.nextElementSibling) { e.style.opacity = '0.12'; e.dataset.atenuado = '1'; }
+            })()""")
+        time.sleep(0.3)
         self.foto(f"{etiqueta}_vacia", clic=[cx, cy], foco=caja)
         paso = 3
         for i in range(paso, len(texto) + paso, paso):
             self.cdp("Input.insertText", text=texto[i - paso:i])
             self.foto(f"{etiqueta}_tipeo", tipeo=True, foco=caja)
+        self.cdp.js("document.querySelectorAll('[data-atenuado]').forEach(e => { e.style.opacity = ''; delete e.dataset.atenuado; })")
         self.tecla("Enter", "Enter", 13, mod=2)          # Ctrl+Enter: Streamlit aplica el texto
         self.quieta(2.0)
 

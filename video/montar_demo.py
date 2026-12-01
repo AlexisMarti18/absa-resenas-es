@@ -238,19 +238,20 @@ def main() -> None:
               2.6, hacia=por["inicio"]["img"])
     m.img = por["inicio"]["img"]
     m.cur = a_escena(meta["ancho"] * 0.62, meta["alto"] * 0.78)
-    m.subtitulo("Escribís una reseña…")
-    m.anim(1.0)
+    m.anim(0.8)
 
-    for et, sub_res, sub_pal in [("r1", "4 aspectos en una sola reseña", "¿Qué pesó en «atención · queja»? → «el vendedor no me contestó»"),
-                                 ("r2", "Calidad: elogio · descripción y envío: queja", "¿Y en «descripción»? → «el color no coincide con la foto»")]:
+    for et, sub_ini, sub_res, sub_pal in [
+            ("r1", "Escribís una reseña…", "4 aspectos en una sola reseña",
+             "¿Qué pesó en «atención · queja»? → «el vendedor no me contestó»"),
+            ("r2", "Otra reseña…", "Calidad: elogio · descripción y envío: queja",
+             "¿Y en «descripción»? → «el color no coincide con la foto»")]:
         vacia, res, pal = por[f"{et}_vacia"], por[f"{et}_resultado"], por[f"{et}_palabras"]
         cam_caja = camara_para(vacia["foco"], pad=110, ancho_min=1700)
+        m.subtitulo(sub_ini)
         m.anim(0.8, cam=cam_caja, img=vacia["img"])
         m.anim(0.6, cur=a_escena(*vacia["clic"]))
         m.clic(0.25)
         m.tipeo(tipeo(et), cam_caja)
-        m.anim(0.35)
-        m.subtitulo("Ctrl+Enter")
         m.anim(0.5)
         m.subtitulo(sub_res)
         m.anim(0.9, cam=camara_para(res["foco"], pad=60, ancho_min=1600), img=res["img"])
