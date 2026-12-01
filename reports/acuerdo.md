@@ -3,7 +3,7 @@
 ## Proceso
 
 1. **Anotación inicial (LLM v1):** un LLM (Claude) anotó las 500 reseñas siguiendo la [guía v1](../docs/guia_anotacion.md).
-2. **Revisión humana ciega:** revisé 100 reseñas elegidas al azar **sin ver las etiquetas del LLM**, usando una herramienta de anotación propia ([app/anotar.py](../app/anotar.py)).
+2. **Revisión humana ciega:** un anotador humano revisó 100 reseñas elegidas al azar **sin ver las etiquetas del LLM**, usando una herramienta de anotación propia ([app/anotar.py](../app/anotar.py)).
 3. **Acuerdo:** kappa de Cohen por aspecto, con 4 clases (ausente / pos / neg / neu).
 4. **Análisis de desacuerdos:** 26 celdas en desacuerdo. Se discutió cada una y se decidió qué criterio era el correcto.
 5. **Guía v2 y re-anotación:** los criterios nuevos se escribieron en la guía y se aplicaron a las 400 reseñas no revisadas (LLM v2). Las 100 revisadas usan la decisión final ([adjudicacion.csv](../data/anotaciones/adjudicacion.csv) registra los 5 casos en que no ganó la etiqueta humana).

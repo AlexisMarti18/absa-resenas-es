@@ -41,19 +41,19 @@ flowchart TD
     style Q fill:#fdebd0,stroke:#e67e22,stroke-width:2px,color:#7c2d12
 ```
 
-Los pasos en **verde** son tu trabajo manual. Los cilindros **naranjas** son los archivos de etiquetas que usan los modelos.
+Los pasos en **verde** son trabajo manual de un anotador humano. Los cilindros **naranjas** son los archivos de etiquetas que usan los modelos.
 
 ---
 
-## 2. ¿Qué pasó con tus etiquetas manuales?
+## 2. ¿Para qué se usan las etiquetas humanas?
 
-| Lo que hiciste | Cuántas | Para qué se usó | ¿Entrena? | ¿Evalúa? |
+| Trabajo humano | Cuántas | Para qué se usó | ¿Entrena? | ¿Evalúa? |
 |---|---:|---|:---:|:---:|
-| **Revisión ciega** del lote 1 | 100 | ① Medir qué tan bien anota el LLM (kappa). ② Encontrar sus sesgos y corregir la guía, que después se aplicó a las otras 400. ③ Tus etiquetas reemplazaron a las del LLM en esas 100 (salvo 6 celdas adjudicadas). | ✅ | ✅ |
+| **Revisión ciega** del lote 1 | 100 | ① Medir qué tan bien anota el LLM (kappa). ② Encontrar sus sesgos y corregir la guía, que después se aplicó a las otras 400. ③ Las etiquetas humanas reemplazaron a las del LLM en esas 100 (salvo 6 celdas adjudicadas). | ✅ | ✅ |
 | **Anotación del lote 2** | 150 | Darle al modelo ejemplos de los aspectos raros (atención, descripción) y de los casos donde dudaba. | ✅ | ❌ |
-| **Revisión ciega del lote 3** | 50 | Medir qué tan buenas son las 600 etiquetas "plata" que puso el LLM (kappa 0,63–0,94). Las 600 se usan para entrenar; tus 50 son solo una medición. | — | — |
+| **Revisión ciega del lote 3** | 50 | Medir qué tan buenas son las 600 etiquetas "plata" que puso el LLM (kappa 0,63–0,94). Las 600 se usan para entrenar; las 50 revisadas son solo una medición. | — | — |
 
-**¿Por qué los lotes 2 y 3 no se usan para evaluar?** Porque no son una muestra al azar: se eligieron *justamente* porque eran difíciles o hablaban de atención. Si entraran al examen, el examen cambiaría y no se podría comparar con los resultados anteriores. Es como medir si un alumno mejoró dándole una prueba distinta: el número cambia, pero no sabés si fue por el alumno o por la prueba.
+**¿Por qué los lotes 2 y 3 no se usan para evaluar?** Porque no son una muestra al azar: se eligieron *justamente* porque eran difíciles o hablaban de atención. Si entraran al examen, el examen cambiaría y no se podría comparar con los resultados anteriores. Es como medir si un alumno mejoró dándole una prueba distinta: el número cambia, pero no se sabe si fue por el alumno o por la prueba.
 
 ---
 
@@ -90,7 +90,7 @@ Después de las 5 rondas, para la **app** se entrena un último modelo con **las
 La tabla del README compara cinco enfoques. Se diferencian en **dos cosas**:
 
 1. **Cuánto saben de antemano.** Algunos llegan sin saber nada de español; otros fueron pre-entrenados por otros equipos con millones de textos.
-2. **Qué parte se entrena con nuestras reseñas.** Puede no entrenarse nada, solo un clasificador chico al final, o el modelo entero (*fine-tuning*).
+2. **Qué parte se entrena con las reseñas del proyecto.** Puede no entrenarse nada, solo un clasificador chico al final, o el modelo entero (*fine-tuning*).
 
 ```mermaid
 %%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 12}, "themeVariables": {"fontFamily": "arial"}}}%%
@@ -114,7 +114,7 @@ flowchart TB
     R ~~~ T ~~~ S ~~~ B
 ```
 
-🧊 = viene entrenado por otros y **no** se toca · 🔧 = se entrena con nuestras reseñas
+🧊 = viene entrenado por otros y **no** se toca · 🔧 = se entrena con las reseñas del proyecto
 
 ### Reglas con palabras clave: sin entrenamiento
 
@@ -126,20 +126,20 @@ flowchart TB
 
 - **TF-IDF** convierte cada reseña en una lista de números: **qué palabras aparecen y cuánto pesan**. Las palabras frecuentes en una reseña pero raras en el resto ("envío", "talla") pesan más que las comunes ("el", "muy"). También usa pedazos de palabras (3 a 5 letras), lo que lo hace tolerante a errores de tipeo como "totalmentee". **No entiende significado**: "barato" y "económico" son, para TF-IDF, palabras sin relación.
 - **Regresión logística:** un clasificador simple que aprende **cuánto pesa cada palabra para cada aspecto**. Por ejemplo, aprende que "llegó" y "paquete" empujan hacia `envio`. Se entrenan 6: uno por aspecto (¿se menciona?) y uno para la polaridad.
-- **Qué se entrena:** todo, desde cero, **solo con nuestras reseñas**. No trae conocimiento previo del idioma.
+- **Qué se entrena:** todo, desde cero, **solo con las reseñas del proyecto**. No trae conocimiento previo del idioma.
 - **Costo:** segundos, en cualquier computadora.
 
 ### SBERT + regresión logística: conocimiento prestado, sin tocarlo
 
 - **SBERT** (*Sentence-BERT*, en este caso [`paraphrase-multilingual-MiniLM-L12-v2`](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)) es una red neuronal que **otro equipo ya entrenó** con millones de pares de frases en muchos idiomas. Convierte una reseña entera en un vector de 384 números que **representa su significado**: dos reseñas que dicen lo mismo con otras palabras quedan cerca.
-- **Qué se entrena:** solo la regresión logística de arriba. SBERT queda **congelado**: lo usamos como un "traductor de texto a números" que ya viene hecho. A esto se le llama *transfer learning* sin fine-tuning, o *feature extraction*.
+- **Qué se entrena:** solo la regresión logística de arriba. SBERT queda **congelado**: se usa como un "traductor de texto a números" que ya viene hecho. A esto se le llama *transfer learning* sin fine-tuning, o *feature extraction*.
 - **Por qué rinde menos en detección:** resume la reseña entera en **un solo vector**. "Funciona de diez, aunque el envío tardó" queda como un promedio de las dos ideas, y la mención al envío se diluye.
 - **Costo:** un par de minutos, sin GPU.
 
 ### BETO y RoBERTuito fine-tuned: acá entra el fine-tuning
 
 - **Qué son:** *transformers* de unos 110 millones de parámetros, **pre-entrenados en español** por otros equipos. [BETO](https://huggingface.co/dccuchile/bert-base-spanish-wwm-cased) (Universidad de Chile) aprendió con un corpus grande de textos en español; [RoBERTuito](https://huggingface.co/pysentimiento/robertuito-base-uncased) (equipo de pysentimiento), con millones de tweets en español. En ese pre-entrenamiento aprendieron cómo funciona el idioma completando palabras tapadas, no a clasificar reseñas.
-- **Qué es el fine-tuning:** les agregamos una "cabeza" de clasificación (4 salidas: ausente, pos, neg, neu) y **seguimos entrenando el modelo completo**, los 110 millones de parámetros, con nuestros pares `(pregunta, reseña)` (sección 5). Arranca sabiendo español y termina especializado en nuestra tarea.
+- **Qué es el fine-tuning:** se les agrega una "cabeza" de clasificación (4 salidas: ausente, pos, neg, neu) y **se sigue entrenando el modelo completo**, los 110 millones de parámetros, con los pares `(pregunta, reseña)` (sección 5). Arranca sabiendo español y termina especializado en esta tarea.
 - **Por qué rinde más:** a diferencia de SBERT, recibe la pregunta ("¿envío?") junto con la reseña y puede **atender a la parte del texto que importa** para esa pregunta.
 - **Costo:** necesita GPU. En la RTX 3080 Ti, unos 30 segundos por ronda; sin GPU, horas.
 
@@ -152,14 +152,14 @@ No es un modelo nuevo: es **BETO fine-tuned** con dos correcciones aplicadas sob
 | | Reglas | TF-IDF + RL | SBERT + RL | BETO / RoBERTuito fine-tuned |
 |---|:---:|:---:|:---:|:---:|
 | ¿Trae conocimiento previo del español? | ❌ | ❌ | ✅ (congelado) | ✅ |
-| ¿Qué se entrena con nuestras reseñas? | nada | todo (es chico) | solo la RL final | **el modelo entero** |
+| ¿Qué se entrena con las reseñas del proyecto? | nada | todo (es chico) | solo la RL final | **el modelo entero** |
 | ¿Entiende sinónimos y paráfrasis? | ❌ | ❌ | ✅ | ✅ |
 | ¿Puede fijarse en el aspecto consultado? | ✅ (por palabra) | ❌ | ❌ | ✅ |
 | Parámetros que se ajustan | 0 | cientos de miles (un peso por palabra y aspecto) | ~10.000 | ~110 millones |
 | Tiempo de entrenamiento | 0 | segundos | ~1–2 min | ~30 s por ronda con GPU |
 | Archivo del código | [modelos.py](../src/modelos.py) | [modelos.py](../src/modelos.py) | [modelos.py](../src/modelos.py) | [finetune.py](../src/finetune.py) |
 
-> **En una frase:** las reglas no aprenden; TF-IDF aprende desde cero solo con nuestras reseñas; SBERT usa conocimiento prestado sin modificarlo; y el fine-tuning toma un modelo que ya sabe español y lo **re-entrena entero** para nuestra tarea.
+> **En una frase:** las reglas no aprenden; TF-IDF aprende desde cero solo con las reseñas del proyecto; SBERT usa conocimiento prestado sin modificarlo; y el fine-tuning toma un modelo que ya sabe español y lo **re-entrena entero** para esta tarea.
 
 ---
 
@@ -184,20 +184,20 @@ Por eso, por cada reseña hay **5 ejemplos de entrenamiento** (uno por pregunta)
 
 ## 6. Cómo aprende (el entrenamiento en sí)
 
-BETO y RoBERTuito **ya saben español**: fueron pre-entrenados con millones de textos. Lo que hacemos es *ajustarlos* (fine-tuning) a nuestra tarea:
+BETO y RoBERTuito **ya saben español**: fueron pre-entrenados con millones de textos. Lo que se hace es *ajustarlos* (fine-tuning) a esta tarea:
 
 ```mermaid
 %%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 12}, "themeVariables": {"fontFamily": "arial"}}}%%
 flowchart LR
     A["Par<br/>(pregunta, reseña)"] --> B["Modelo"]
     B --> C["Predicción<br/>ej: 60% pos, 30% neu..."]
-    C --> D{"¿Coincide con<br/>tu etiqueta?"}
+    C --> D{"¿Coincide con<br/>la etiqueta?"}
     D -- "error" --> E["Ajusta sus pesos<br/>un poquito"]
     E --> B
 ```
 
 1. El modelo recibe un par y da una probabilidad para cada respuesta.
-2. Se compara con la etiqueta correcta, que es la tuya o la del LLM revisado.
+2. Se compara con la etiqueta correcta, que puede ser humana o del LLM revisado.
 3. Si se equivocó, ajusta sus parámetros internos un poco en la dirección que habría dado la respuesta correcta.
 4. Se repite con los 6.750 pares, **5 veces** (5 *épocas*). En la placa de video tarda unos 30 segundos por ronda.
 
@@ -232,7 +232,7 @@ flowchart LR
 | Paso | Qué entra | Qué sale |
 |---|---|---|
 | Muestreo | 210.000 reseñas | 500 al azar + 950 elegidas |
-| Anotación | reseñas + guía | etiquetas (LLM revisado + tuyas) |
+| Anotación | reseñas + guía | etiquetas (LLM revisado + humanas) |
 | Validación cruzada | 500 (+150 para entrenar) | métricas honestas |
 | Modelos | reglas / TF-IDF / SBERT / BETO-RoBERTuito | 5 enfoques con distinto conocimiento previo |
 | Fine-tuning | pares (pregunta, reseña) + etiqueta | modelo ajustado |
