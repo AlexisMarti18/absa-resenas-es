@@ -78,7 +78,7 @@ Al final, **cada una de las 500 reseñas fue examen exactamente una vez**, siemp
 Algunos detalles que evitan resultados inflados:
 - **Mismos grupos para todos los modelos:** reglas, TF-IDF, BETO, etc. dan exactamente el mismo examen.
 - **Grupos equilibrados:** se arman para que cada uno tenga su parte de reseñas de atención y descripción, que son pocas.
-- **Sin duplicados:** se eliminaron 2.520 reseñas repetidas antes de muestrear, para que la misma reseña no aparezca en entrenamiento y en examen (la lección del TPI).
+- **Sin duplicados:** se eliminaron 2.520 reseñas repetidas antes de muestrear, para que la misma reseña no aparezca en entrenamiento y en examen (una lección aprendida en un trabajo práctico anterior).
 - **Las versiones "500" y "650" del README** son iguales, pero sin la columna 🟩 o solo con el lote 2.
 
 Después de las 5 rondas, para la **app** se entrena un último modelo con **las 1.450 reseñas** (no hace falta guardar examen, porque ya se midió). Ese es el que usa la demo.

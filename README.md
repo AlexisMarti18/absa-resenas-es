@@ -205,4 +205,4 @@ Los modelos ajustados aparecen en la barra lateral si antes se corrió `src.fine
 
 ## Origen
 
-Es la continuación de un trabajo práctico de Procesamiento de Lenguaje Natural (Licenciatura en IA). En ese trabajo se clasificaba sentimiento general (positivo/negativo/neutro) con TF-IDF y SBERT, se prototipó en Orange y se descubrió que la validación cruzada estándar daba un F1 ≈ 1.0 engañoso por reseñas duplicadas. Acá se pasa a aspectos, todo en Python, y con la deduplicación hecha antes de muestrear.
+Es un proyecto personal, hecho por fuera de la cursada. La idea surgió de un trabajo práctico de Procesamiento de Lenguaje Natural (Licenciatura en IA), en el que se clasificaba sentimiento general (positivo/negativo/neutro) con TF-IDF y SBERT, se prototipó en Orange y se descubrió que la validación cruzada estándar daba un F1 ≈ 1.0 engañoso por reseñas duplicadas. Este proyecto es independiente de ese trabajo: pasa de sentimiento general a aspectos, con datos anotados para la ocasión, todo en Python y con la deduplicación hecha antes de muestrear.
