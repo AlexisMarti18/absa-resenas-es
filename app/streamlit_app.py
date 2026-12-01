@@ -46,6 +46,23 @@ div[data-testid="stMetric"] {background: #fff; border: 1px solid #ebe9e1; border
        font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.08)}
 .nota {color: #6b7280; font-size: .88rem}
 div[data-testid="stDialog"] video {max-height: 72vh; width: auto !important; max-width: 100%; display: block; margin: 0 auto}
+section[data-testid="stSidebar"] {background: linear-gradient(180deg, #F4F2EC 0%, #EDF3F0 100%);
+                                  border-right: 1px solid #e6e3da}
+.marca {display: flex; gap: 12px; align-items: center; margin: -6px 0 16px}
+.marca .logo {width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #264653, #2a9d8f);
+              display: flex; align-items: center; justify-content: center; font-size: 22px;
+              box-shadow: 0 3px 10px rgba(38,70,83,.25)}
+.marca b {display: block; font-size: 1.02rem; color: #1f2937; line-height: 1.2}
+.marca span {font-size: .78rem; color: #6b7280}
+.seccion {font-size: .7rem; letter-spacing: .09em; text-transform: uppercase; color: #6b7280; font-weight: 700;
+          margin: 20px 0 8px}
+.aspecto {display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #ebe9e1;
+          border-radius: 10px; padding: 7px 10px; margin-bottom: 6px}
+.aspecto .ico {font-size: 1.1rem; width: 24px; text-align: center}
+.aspecto b {font-size: .86rem; color: #1f2937}
+.aspecto small {display: block; font-size: .74rem; color: #6b7280; line-height: 1.25}
+.badge.modelo {background: #fff; color: #264653; font-weight: 700; border-color: #fff}
+.badge small {opacity: .75}
 </style>
 """, unsafe_allow_html=True)
 
@@ -56,6 +73,27 @@ AJUSTADOS = {"BETO (1.450 reseñas)": ("beto_natural", False), "BETO (1.450, pre
              "BETO (1.250 reseñas)": ("beto_lote3", False),
              "BETO híbrido (650 reseñas)": ("beto_lote2", True), "BETO híbrido (500 reseñas)": ("beto", True)}
 DISPONIBLES = [n for n, (c, _) in AJUSTADOS.items() if (MODELS / "finetuned" / c / "absa_config.json").exists()]
+# qué es cada opción del selector y con qué fila de reports/ se corresponde
+FICHAS = {
+    "BETO (1.450 reseñas)": dict(detalle="BETO · pregunta natural", n="1.450",
+                                 res="BETO fine-tuned + lotes 2 a 4 + pregunta natural",
+                                 neg=("semillas", "BETO (1.450, pregunta natural)")),
+    "BETO (1.450, pregunta anterior)": dict(detalle="BETO · descripción corta", n="1.450",
+                                            res="BETO fine-tuned + lotes 2 a 4", neg=("semillas", "BETO (1.450)")),
+    "RoBERTuito (1.450 reseñas)": dict(detalle="RoBERTuito · pre-entrenado con tweets", n="1.450",
+                                       res="RoBERTuito fine-tuned + lotes 2 a 4", neg=("una", "RoBERTuito (1.250 + lote 4)")),
+    "BETO (1.250 reseñas)": dict(detalle="BETO · descripción corta", n="1.250",
+                                 res="BETO fine-tuned + lotes 2 y 3", neg=("semillas", "BETO (1.250)")),
+    "BETO híbrido (650 reseñas)": dict(detalle="BETO + umbrales y regla", n="650",
+                                       res="BETO + umbrales + regla atención + lote 2", neg=None),
+    "BETO híbrido (500 reseñas)": dict(detalle="BETO + umbrales y regla", n="500",
+                                       res="BETO + umbrales + regla atención", neg=None),
+    "TF-IDF": dict(detalle="TF-IDF + regresión logística", n="500", res="TF-IDF + RL", neg=None),
+    "SBERT": dict(detalle="SBERT congelado + regresión logística", n="500", res="SBERT + RL", neg=None),
+}
+ICONOS = {"calidad": ("⚙️", "funciona, materiales, durabilidad"), "precio": ("💲", "precio y relación calidad-precio"),
+          "envio": ("📦", "demora, embalaje, estado del paquete"), "atencion": ("💬", "vendedor, devoluciones, garantía"),
+          "descripcion": ("🏷️", "coincide con lo publicado")}
 EJEMPLOS = {
     "Calidad vs. envío": "Muy buena calidad, pero el envío tardó dos semanas y la caja llegó rota.",
     "Atención negada": "El producto es muy bueno, pero no me gustó cómo me atendieron.",
@@ -104,6 +142,38 @@ def importancia(rep: str, texto: str, aspecto: str, clase: str, carpeta: str):
     return atribuciones(modelo(rep), texto, aspecto, clase)
 
 
+@st.cache_data
+def fichas_numeros() -> dict:
+    """F1 macro, casos difíciles y negaciones de cada opción del selector, leídos de reports/."""
+    try:
+        res = pd.concat([pd.read_csv(REPORTS / f) for f in
+                         ("resultados_baseline.csv", "resultados_finetune.csv", "resultados_posproceso.csv")])
+        res = res.set_index("modelo")
+        sem = pd.read_csv(REPORTS / "semillas_final.csv", dtype={"resenas": str})
+        sem["modelo"] = "BETO (" + sem.resenas + ")"
+        sem.loc[sem.variante.str.startswith("C."), "modelo"] = "BETO (1.450, pregunta natural)"
+        sem = sem.groupby("modelo").pares_completos.mean()
+        una = pd.read_csv(REPORTS / "negaciones.csv").set_index("modelo").pares_completos
+    except FileNotFoundError:
+        return {}
+    out = {}
+    for nombre, f in FICHAS.items():
+        fila = res.loc[f["res"]] if f["res"] in res.index else None
+        neg = None
+        if f["neg"]:
+            fuente, clave = f["neg"]
+            serie = sem if fuente == "semillas" else una
+            if clave in serie.index:
+                neg = (float(serie[clave]), fuente == "semillas")
+        casos = None if fila is None or pd.isna(fila.get("casos_tuplas_f1")) else float(fila["casos_tuplas_f1"])
+        out[nombre] = dict(f1=None if fila is None else float(fila["tuplas_f1_macro"]), casos=casos, neg=neg)
+    return out
+
+
+def coma(x: float, d: int = 2) -> str:
+    return f"{x:.{d}f}".replace(".", ",")
+
+
 def resumen(pred: pd.DataFrame) -> pd.DataFrame:
     t = pd.DataFrame({a: pred[a].value_counts() for a in ASP}).T
     t = t.reindex(columns=["pos", "neg", "neu"], fill_value=0).fillna(0).astype(int)
@@ -123,26 +193,52 @@ def chips(pred: pd.Series) -> str:
     return "".join(partes) or '<span class="nota">No se detectó ningún aspecto concreto (reseña general).</span>'
 
 
-# ── encabezado ────────────────────────────────────────────────────────────────────────────────────
-st.markdown("""
+# ── barra lateral ─────────────────────────────────────────────────────────────────────────────────
+NUMEROS = fichas_numeros()
+OPCIONES = DISPONIBLES + ["TF-IDF", "SBERT"]
+
+
+def leyenda(nombre: str) -> str:
+    f, n = FICHAS.get(nombre, {}), NUMEROS.get(nombre, {})
+    partes = [f.get("detalle", "")] + ([f"F1 {coma(n['f1'])}"] if n.get("f1") else [])
+    return " · ".join(p for p in partes if p)
+
+
+with st.sidebar:
+    st.markdown('<div class="marca"><div class="logo">🛒</div><div><b>Reseñas por aspecto</b>'
+                '<span>NLP en español · e-commerce</span></div></div>', unsafe_allow_html=True)
+    if VIDEO.exists() and st.button("▶  Ver el proyecto en 30 segundos", type="primary", width="stretch"):
+        ver_video()
+    st.markdown('<div class="seccion">Modelo</div>', unsafe_allow_html=True)
+    rep = st.radio("Modelo", OPCIONES, captions=[leyenda(o) for o in OPCIONES], label_visibility="collapsed",
+                   help="Los fine-tuned se generan con `python -m src.finetune`. TF-IDF es instantáneo; "
+                        "SBERT descarga un modelo de ~470 MB la primera vez.")
+    st.markdown('<div class="seccion">Aspectos que detecta</div>', unsafe_allow_html=True)
+    st.markdown("".join(f'<div class="aspecto" title="{ASPECTOS[a]}"><span class="ico">{ico}</span><div><b>{a}</b>'
+                        f'<small>{corta}</small></div></div>' for a, (ico, corta) in ICONOS.items()),
+                unsafe_allow_html=True)
+    st.markdown('<div class="seccion">Proyecto</div>', unsafe_allow_html=True)
+    st.link_button("Código en GitHub", "https://github.com/AlexisMarti18/absa-resenas-es", icon="🔗", width="stretch")
+    st.caption("Python · PyTorch · Transformers · Streamlit")
+
+# ── encabezado: cambia con el modelo elegido ──────────────────────────────────────────────────────
+ficha, nums = FICHAS.get(rep, {}), NUMEROS.get(rep, {})
+badges = [f'<span class="badge modelo">{ficha.get("detalle", rep)}</span>',
+          f'<span class="badge">Entrenado con {ficha.get("n", "?")} reseñas</span>']
+if nums.get("f1"):
+    badges.append(f'<span class="badge">F1 macro {coma(nums["f1"])}</span>')
+if nums.get("casos"):
+    badges.append(f'<span class="badge">Casos difíciles {coma(nums["casos"])}</span>')
+if nums.get("neg"):
+    v, varias = nums["neg"]
+    badges.append(f'<span class="badge">Negaciones {v:.0f} % <small>({"3 semillas" if varias else "1 semilla"})</small></span>')
+st.markdown(f"""
 <div class="hero">
   <h1>🛒 ¿De qué se quejan tus clientes?</h1>
   <p>Las estrellas dan un número. Los aspectos dicen qué arreglar: calidad, precio, envío, atención y descripción.</p>
-  <span class="badge">BETO fine-tuned</span><span class="badge">1.450 reseñas anotadas</span>
-  <span class="badge">F1 macro 0,55 → 0,72</span><span class="badge">Negaciones 56 % → 93 %</span>
+  {"".join(badges)}
 </div>
 """, unsafe_allow_html=True)
-
-with st.sidebar:
-    if VIDEO.exists() and st.button("▶  Ver el proyecto en 30 segundos", type="primary", width="stretch"):
-        ver_video()
-    rep = st.radio("Modelo", DISPONIBLES + ["TF-IDF", "SBERT"],
-                   help="Los fine-tuned se generan con `python -m src.finetune`. TF-IDF es instantáneo; "
-                        "SBERT descarga un modelo de ~470 MB la primera vez.")
-    st.markdown("**Aspectos**")
-    for a, desc in ASPECTOS.items():
-        st.markdown(f"- **{a}**: {desc}")
-    st.markdown("[Código en GitHub](https://github.com/AlexisMarti18/absa-resenas-es)")
 
 m = modelo(rep)
 CARPETA = AJUSTADOS.get(rep, (rep,))[0]
