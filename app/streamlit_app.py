@@ -66,16 +66,20 @@ EJEMPLOS = {
 
 
 @st.cache_resource(show_spinner="Preparando el modelo…")
+def _cargar(clave: str, hibrido: bool):
+    """La caché va por carpeta (no por nombre visible): si un nombre pasa a otro modelo, no queda el viejo."""
+    if clave in ("TF-IDF", "SBERT"):
+        df = cargar_anotado()
+        return ClasificadorABSA(SbertRep if clave == "SBERT" else TfidfRep).fit(df.texto, df)
+    from src.finetune import ParesABSA
+    m = ParesABSA.cargar(MODELS / "finetuned" / clave)
+    if not hibrido:
+        m.posproceso = None
+    return m
+
+
 def modelo(rep: str):
-    if rep in AJUSTADOS:
-        from src.finetune import ParesABSA
-        carpeta, hibrido = AJUSTADOS[rep]
-        m = ParesABSA.cargar(MODELS / "finetuned" / carpeta)
-        if not hibrido:
-            m.posproceso = None
-        return m
-    df = cargar_anotado()
-    return ClasificadorABSA(SbertRep if rep == "SBERT" else TfidfRep).fit(df.texto, df)
+    return _cargar(*AJUSTADOS.get(rep, (rep, False)))
 
 
 @st.cache_data
@@ -84,7 +88,7 @@ def muestra_demo(n: int = 300) -> pd.DataFrame:
 
 
 @st.cache_data(show_spinner="Analizando reseñas…")
-def predecir(rep: str, textos: tuple[str, ...]) -> pd.DataFrame:
+def predecir(rep: str, textos: tuple[str, ...], carpeta: str) -> pd.DataFrame:     # carpeta: parte de la clave de caché
     return modelo(rep).predict(list(textos))
 
 
@@ -94,7 +98,7 @@ def softmax(lg):
 
 
 @st.cache_data(show_spinner="Midiendo qué palabras pesaron…")
-def importancia(rep: str, texto: str, aspecto: str, clase: str):
+def importancia(rep: str, texto: str, aspecto: str, clase: str, carpeta: str):
     """Gradientes integrados (src/explicar.py): cuánto empuja cada palabra hacia la respuesta del modelo."""
     from src.explicar import atribuciones
     return atribuciones(modelo(rep), texto, aspecto, clase)
@@ -141,6 +145,7 @@ with st.sidebar:
     st.markdown("[Código en GitHub](https://github.com/AlexisMarti18/absa-resenas-es)")
 
 m = modelo(rep)
+CARPETA = AJUSTADOS.get(rep, (rep,))[0]
 es_transformer = hasattr(m, "logits")
 tab1, tab2, tab3 = st.tabs(["🔍 Una reseña", "📊 Muchas reseñas", "🧪 Cómo se hizo"])
 
@@ -156,7 +161,7 @@ with tab1:
     st.pills("Probá con un ejemplo", list(EJEMPLOS), key="ejemplo", on_change=usar_ejemplo)
     texto = st.text_area("O escribí una reseña", key="texto", height=90)
     if texto.strip():
-        pred = predecir(rep, (texto,)).iloc[0]
+        pred = predecir(rep, (texto,), CARPETA).iloc[0]
         st.markdown(chips(pred), unsafe_allow_html=True)
 
         if es_transformer:
@@ -167,7 +172,7 @@ with tab1:
                 if detectados:
                     a = st.segmented_control("Aspecto", detectados, default=detectados[0], key="asp_resaltado",
                                              label_visibility="collapsed") or detectados[0]
-                    tokens, pesos = importancia(rep, texto, a, pred[a])
+                    tokens, pesos = importancia(rep, texto, a, pred[a], CARPETA)
                     st.markdown(gr.resaltado(tokens, pesos, gr.COLORES[pred[a]]), unsafe_allow_html=True)
                     st.markdown(f'<span class="nota">Cuánto empujó cada palabra al modelo hacia <b>{a} · '
                                 f'{gr.NOMBRE_POL[pred[a]]}</b> (gradientes integrados). Más color = más pesó.</span>',
@@ -198,7 +203,7 @@ with tab2:
         datos = muestra_demo()
 
     if datos is not None:
-        pred = predecir(rep, tuple(datos.texto.astype(str)))
+        pred = predecir(rep, tuple(datos.texto.astype(str)), CARPETA)
         tabla = resumen(pred)
         quejas = tabla.neg.sort_values(ascending=False)
         k1, k2, k3, k4 = st.columns(4)
