@@ -8,3 +8,4 @@ streamlit>=1.38
 pytest>=8.0
 tabulate>=0.9
 plotly>=5.20
+manim>=0.18   # solo para regenerar el video (video/demo.py)

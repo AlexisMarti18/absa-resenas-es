@@ -15,6 +15,8 @@ Un vendedor online recibe cientos de reseñas. Saber que una es "negativa" no le
 
 En la literatura, la tarea se llama *aspect-category sentiment analysis* (ACSA).
 
+<p align="center"><img src="assets/demo.gif" width="420" alt="Demo del proyecto en 30 segundos"></p>
+
 ![Polaridad de cada aspecto según las estrellas](reports/figuras/aspectos_por_estrellas.png)
 
 **Por qué no alcanza con las estrellas:** el 8 % de las reseñas de 4–5 ★ critica algún aspecto, y el 12 % de las de 1–2 ★ elogia alguno ([EDA](reports/eda.md)).
@@ -167,6 +169,7 @@ La app tiene dos pestañas: **una reseña** (etiquetas por aspecto y un gráfico
 │   ├── lote4.py                200 reseñas con negaciones (etiquetas "plata")
 │   ├── negaciones.py           prueba de negaciones con pares mínimos (CheckList)
 │   └── reporte.py              tabla conjunta + figura
+├── video/demo.py               video del proyecto (Manim) → assets/demo.mp4 y demo.gif
 └── tests/
 ```
 

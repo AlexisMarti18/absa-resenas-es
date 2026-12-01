@@ -62,6 +62,7 @@ def resumen(pred: pd.DataFrame) -> pd.DataFrame:
 
 
 st.title("🛒 ¿De qué se quejan tus clientes?")
+VIDEO = Path(__file__).resolve().parents[1] / "assets" / "demo.mp4"
 st.caption("Análisis de sentimiento por aspecto para reseñas de e-commerce en español: "
            "calidad · precio · envío · atención · descripción")
 
@@ -69,6 +70,9 @@ with st.sidebar:
     rep = st.radio("Modelo", DISPONIBLES + ["TF-IDF", "SBERT"],
                    help="Los fine-tuned se generan con `python -m src.finetune`. TF-IDF es instantáneo; "
                         "SBERT descarga un modelo de ~470 MB la primera vez.")
+    if VIDEO.exists():
+        with st.expander("▶ Ver el proyecto en 30 segundos"):
+            st.video(str(VIDEO), loop=True, autoplay=True, muted=True)
     st.markdown("**Aspectos**")
     for a, desc in ASPECTOS.items():
         st.markdown(f"- **{a}**: {desc}")
