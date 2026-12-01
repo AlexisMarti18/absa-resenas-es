@@ -7,6 +7,7 @@ Este documento explica, paso a paso y con diagramas, qué se hace con los datos:
 ## 1. El recorrido completo
 
 ```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 12}, "themeVariables": {"fontFamily": "arial"}}}%%
 flowchart TD
     A["210.000 reseñas de Amazon<br/>(sin etiquetas, solo estrellas)"] --> B["Muestra de 500<br/>100 por cada nivel de estrellas"]
     A --> L2["Lote 2: 150 reseñas<br/>elegidas a propósito"]
@@ -33,11 +34,11 @@ flowchart TD
     I --> M
     M --> N["App de Streamlit"]
 
-    style D fill:#d5f5e3,stroke:#1e8449
-    style H fill:#d5f5e3,stroke:#1e8449
-    style G fill:#fdebd0,stroke:#e67e22
-    style I fill:#fdebd0,stroke:#e67e22
-    style Q fill:#fdebd0,stroke:#e67e22
+    style D fill:#d5f5e3,stroke:#1e8449,stroke-width:2px,color:#14532d
+    style H fill:#d5f5e3,stroke:#1e8449,stroke-width:2px,color:#14532d
+    style G fill:#fdebd0,stroke:#e67e22,stroke-width:2px,color:#7c2d12
+    style I fill:#fdebd0,stroke:#e67e22,stroke-width:2px,color:#7c2d12
+    style Q fill:#fdebd0,stroke:#e67e22,stroke-width:2px,color:#7c2d12
 ```
 
 Los pasos en **verde** son tu trabajo manual. Los cilindros **naranjas** son los archivos de etiquetas que usan los modelos.
@@ -92,6 +93,7 @@ La tabla del README compara cinco enfoques. Se diferencian en **dos cosas**:
 2. **Qué parte se entrena con nuestras reseñas.** Puede no entrenarse nada, solo un clasificador chico al final, o el modelo entero (*fine-tuning*).
 
 ```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 12}, "themeVariables": {"fontFamily": "arial"}}}%%
 flowchart LR
     subgraph R["Reglas"]
         R1["Reseña"] --> R2["Buscar palabras clave<br/>escritas a mano"] --> R3["Aspectos"]
@@ -161,6 +163,7 @@ No es un modelo nuevo: es **BETO fine-tuned** con dos correcciones aplicadas sob
 El modelo no lee la reseña una sola vez. Se le hacen **5 preguntas**, una por aspecto, y para cada una elige entre 4 respuestas:
 
 ```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 12}, "themeVariables": {"fontFamily": "arial"}}}%%
 flowchart LR
     R["Reseña:<br/>'Funciona de diez, aunque<br/>el envío tardó una semana'"]
     R --> P1["¿calidad?"] --> A1["🟢 pos"]
@@ -179,6 +182,7 @@ Por eso, por cada reseña hay **5 ejemplos de entrenamiento** (uno por pregunta)
 BETO y RoBERTuito **ya saben español**: fueron pre-entrenados con millones de textos. Lo que hacemos es *ajustarlos* (fine-tuning) a nuestra tarea:
 
 ```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 12}, "themeVariables": {"fontFamily": "arial"}}}%%
 flowchart LR
     A["Par<br/>(pregunta, reseña)"] --> B["Modelo"]
     B --> C["Predicción<br/>ej: 60% pos, 30% neu..."]
@@ -201,6 +205,7 @@ Un detalle: el ~75 % de las respuestas son "ausente" (la mayoría de las reseña
 Después de entrenar, se agregan dos correcciones **sin volver a entrenar**:
 
 ```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 12}, "themeVariables": {"fontFamily": "arial"}}}%%
 flowchart LR
     R["Reseña"] --> M["Modelo BETO"]
     R --> RG["Regla de palabras clave<br/>vendedor, devolución,<br/>garantía, reembolso..."]
