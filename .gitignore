@@ -11,6 +11,5 @@ data/anotaciones/*_con_texto.csv
 
 models/
 .env
-
-video/capturas/
-video/.perfil_chrome/
+# scripts para generar videos de difusión (quedan locales)
+video/
