@@ -20,7 +20,7 @@ ASP = list(ASPECTOS)
 FIGURA = {"Reglas": "#9aa5b1", "BETO fine-tuned": "#c9b6e4",
           "BETO + umbrales + regla atención": "#6a4c93",
           "BETO fine-tuned + lote 2": "#9ed9b5",
-          "BETO + umbrales + regla atención + lote 2": "#1e8449"}
+          "BETO fine-tuned + lotes 2 y 3": "#1e8449"}
 COLS = ["modelo", "det_f1_macro", "pol_f1_macro", "tuplas_f1", "tuplas_f1_std", "tuplas_f1_macro", "casos_tuplas_f1",
         "casos_pol_acc"]
 

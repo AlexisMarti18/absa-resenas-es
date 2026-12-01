@@ -10,6 +10,7 @@ Este documento explica, paso a paso y con diagramas, qué se hace con los datos:
 flowchart TD
     A["210.000 reseñas de Amazon<br/>(sin etiquetas, solo estrellas)"] --> B["Muestra de 500<br/>100 por cada nivel de estrellas"]
     A --> L2["Lote 2: 150 reseñas<br/>elegidas a propósito"]
+    A --> L3["Lote 3: 600 reseñas<br/>elegidas a propósito"]
 
     B --> C["Anotación LLM v1<br/>Claude etiqueta las 500"]
     C --> D["Revisión humana ciega<br/>100 de las 500"]
@@ -20,11 +21,15 @@ flowchart TD
     F --> G
     L2 --> H["Anotación humana ciega<br/>las 150 → guía v3"]
     H --> I[("lote2_humano.csv<br/>150 reseñas")]
+    L3 --> P["Anotación LLM (guía v3)<br/>+ revisión humana de 50"]
+    P --> Q[("lote3_llm.csv<br/>600 reseñas 'plata'")]
+    Q --> J
+    Q --> M
 
     G --> J{{"Validación cruzada<br/>entrenar y evaluar"}}
     I --> J
     J --> K["Métricas<br/>(tabla del README)"]
-    G --> M["Modelo final<br/>entrenado con las 650"]
+    G --> M["Modelo final<br/>entrenado con las 1.250"]
     I --> M
     M --> N["App de Streamlit"]
 
@@ -32,9 +37,10 @@ flowchart TD
     style H fill:#d5f5e3,stroke:#1e8449
     style G fill:#fdebd0,stroke:#e67e22
     style I fill:#fdebd0,stroke:#e67e22
+    style Q fill:#fdebd0,stroke:#e67e22
 ```
 
-Los pasos en **verde** son tu trabajo manual. Los cilindros **naranjas** son los dos archivos de etiquetas que usan los modelos.
+Los pasos en **verde** son tu trabajo manual. Los cilindros **naranjas** son los archivos de etiquetas que usan los modelos.
 
 ---
 
@@ -44,8 +50,9 @@ Los pasos en **verde** son tu trabajo manual. Los cilindros **naranjas** son los
 |---|---:|---|:---:|:---:|
 | **Revisión ciega** del lote 1 | 100 | ① Medir qué tan bien anota el LLM (kappa). ② Encontrar sus sesgos y corregir la guía, que después se aplicó a las otras 400. ③ Tus etiquetas reemplazaron a las del LLM en esas 100 (salvo 6 celdas adjudicadas). | ✅ | ✅ |
 | **Anotación del lote 2** | 150 | Darle al modelo ejemplos de los aspectos raros (atención, descripción) y de los casos donde dudaba. | ✅ | ❌ |
+| **Revisión ciega del lote 3** | 50 | Medir qué tan buenas son las 600 etiquetas "plata" que puso el LLM (kappa 0,63–0,94). Las 600 se usan para entrenar; tus 50 son solo una medición. | — | — |
 
-**¿Por qué el lote 2 no se usa para evaluar?** Porque esas 150 no son una muestra al azar: se eligieron *justamente* porque eran difíciles o hablaban de atención. Si entraran al examen, el examen cambiaría y no se podría comparar con los resultados anteriores. Es como medir si un alumno mejoró dándole una prueba distinta: el número cambia, pero no sabés si fue por el alumno o por la prueba.
+**¿Por qué los lotes 2 y 3 no se usan para evaluar?** Porque no son una muestra al azar: se eligieron *justamente* porque eran difíciles o hablaban de atención. Si entraran al examen, el examen cambiaría y no se podría comparar con los resultados anteriores. Es como medir si un alumno mejoró dándole una prueba distinta: el número cambia, pero no sabés si fue por el alumno o por la prueba.
 
 ---
 
@@ -55,15 +62,15 @@ La regla de oro: **el modelo nunca puede ver durante el entrenamiento las reseñ
 
 Con solo 500 reseñas no conviene apartar un pedazo fijo para examen (quedaría muy chico). Por eso se usa **validación cruzada de 5 folds**: las 500 se dividen en 5 grupos de 100 y se hacen 5 rondas. En cada ronda, un grupo es el examen y el resto sirve para entrenar.
 
-🟦 = entrena · 🟧 = examen · 🟩 = lote 2 (siempre entrena)
+🟦 = entrena · 🟧 = examen · 🟩 = lotes 2 y 3 (siempre entrenan)
 
-| Ronda | Grupo 1 | Grupo 2 | Grupo 3 | Grupo 4 | Grupo 5 | Lote 2 | Entrena con | Se evalúa en |
+| Ronda | Grupo 1 | Grupo 2 | Grupo 3 | Grupo 4 | Grupo 5 | Lotes 2 y 3 | Entrena con | Se evalúa en |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| 1 | 🟧 | 🟦 | 🟦 | 🟦 | 🟦 | 🟩 | 400 + 150 | grupo 1 (100) |
-| 2 | 🟦 | 🟧 | 🟦 | 🟦 | 🟦 | 🟩 | 400 + 150 | grupo 2 (100) |
-| 3 | 🟦 | 🟦 | 🟧 | 🟦 | 🟦 | 🟩 | 400 + 150 | grupo 3 (100) |
-| 4 | 🟦 | 🟦 | 🟦 | 🟧 | 🟦 | 🟩 | 400 + 150 | grupo 4 (100) |
-| 5 | 🟦 | 🟦 | 🟦 | 🟦 | 🟧 | 🟩 | 400 + 150 | grupo 5 (100) |
+| 1 | 🟧 | 🟦 | 🟦 | 🟦 | 🟦 | 🟩 | 400 + 750 | grupo 1 (100) |
+| 2 | 🟦 | 🟧 | 🟦 | 🟦 | 🟦 | 🟩 | 400 + 750 | grupo 2 (100) |
+| 3 | 🟦 | 🟦 | 🟧 | 🟦 | 🟦 | 🟩 | 400 + 750 | grupo 3 (100) |
+| 4 | 🟦 | 🟦 | 🟦 | 🟧 | 🟦 | 🟩 | 400 + 750 | grupo 4 (100) |
+| 5 | 🟦 | 🟦 | 🟦 | 🟦 | 🟧 | 🟩 | 400 + 750 | grupo 5 (100) |
 
 Al final, **cada una de las 500 reseñas fue examen exactamente una vez**, siempre con un modelo que nunca la había visto. Se juntan esas 500 predicciones, se comparan con las etiquetas y de ahí salen las métricas (F1).
 
@@ -71,9 +78,9 @@ Algunos detalles que evitan resultados inflados:
 - **Mismos grupos para todos los modelos:** reglas, TF-IDF, BETO, etc. dan exactamente el mismo examen.
 - **Grupos equilibrados:** se arman para que cada uno tenga su parte de reseñas de atención y descripción, que son pocas.
 - **Sin duplicados:** se eliminaron 2.520 reseñas repetidas antes de muestrear, para que la misma reseña no aparezca en entrenamiento y en examen (la lección del TPI).
-- **Las versiones "500" del README** son iguales pero sin la columna 🟩.
+- **Las versiones "500" y "650" del README** son iguales, pero sin la columna 🟩 o solo con el lote 2.
 
-Después de las 5 rondas, para la **app** se entrena un último modelo con **las 650 reseñas** (no hace falta guardar examen, porque ya se midió). Ese es el que usa la demo.
+Después de las 5 rondas, para la **app** se entrena un último modelo con **las 1.250 reseñas** (no hace falta guardar examen, porque ya se midió). Ese es el que usa la demo.
 
 ---
 
@@ -163,7 +170,7 @@ flowchart LR
     R --> P5["¿descripción?"] --> A5["— ausente"]
 ```
 
-Por eso, por cada reseña hay **5 ejemplos de entrenamiento** (uno por pregunta). En cada ronda: 550 reseñas × 5 = **2.750 pares**. La ventaja de preguntar por aspecto es que el modelo aprende a fijarse en la parte del texto que habla de *ese* aspecto: "funciona de diez" para calidad, "el envío tardó" para envío.
+Por eso, por cada reseña hay **5 ejemplos de entrenamiento** (uno por pregunta). En cada ronda: 1.150 reseñas × 5 = **5.750 pares**. La ventaja de preguntar por aspecto es que el modelo aprende a fijarse en la parte del texto que habla de *ese* aspecto: "funciona de diez" para calidad, "el envío tardó" para envío.
 
 ---
 
@@ -183,7 +190,7 @@ flowchart LR
 1. El modelo recibe un par y da una probabilidad para cada respuesta.
 2. Se compara con la etiqueta correcta, que es la tuya o la del LLM revisado.
 3. Si se equivocó, ajusta sus parámetros internos un poco en la dirección que habría dado la respuesta correcta.
-4. Se repite con los 2.750 pares, **5 veces** (5 *épocas*). En la placa de video tarda unos 30 segundos por ronda.
+4. Se repite con los 5.750 pares, **5 veces** (5 *épocas*). En la placa de video tarda unos 30 segundos por ronda.
 
 Un detalle: el ~75 % de las respuestas son "ausente" (la mayoría de las reseñas no habla de todos los aspectos). Para que el modelo no aprenda a decir siempre "ausente", **los errores en las clases raras pesan más**.
 
@@ -206,16 +213,18 @@ flowchart LR
 - **Umbral:** el modelo es "tímido" con los aspectos raros: a veces está 40 % seguro de que la reseña habla de atención, pero como "ausente" tiene 60 %, gana ausente. El umbral dice, por ejemplo, "con 15 % ya marcalo". Cada umbral se elige mirando solo los grupos de entrenamiento, nunca el examen.
 - **Regla:** si la reseña menciona al vendedor, una devolución o la garantía, se marca atención aunque el modelo no lo haya visto. La regla solo decide *si* se habla de atención; si es positivo o negativo lo sigue decidiendo el modelo.
 
+> **Actualización:** el híbrido fue útil mientras faltaban datos (con 500 y 650 reseñas). Con las 1.250 reseñas de los lotes 2 y 3, BETO solo rinde igual o mejor que con el parche, así que la app usa BETO sin umbrales ni regla.
+
 ---
 
 ## 8. Resumen en una línea por paso
 
 | Paso | Qué entra | Qué sale |
 |---|---|---|
-| Muestreo | 210.000 reseñas | 500 al azar + 150 elegidas |
+| Muestreo | 210.000 reseñas | 500 al azar + 750 elegidas |
 | Anotación | reseñas + guía | etiquetas (LLM revisado + tuyas) |
 | Validación cruzada | 500 (+150 para entrenar) | métricas honestas |
 | Modelos | reglas / TF-IDF / SBERT / BETO-RoBERTuito | 5 enfoques con distinto conocimiento previo |
 | Fine-tuning | pares (pregunta, reseña) + etiqueta | modelo ajustado |
 | Híbrido | probabilidades del modelo + regla | aspectos y polaridades finales |
-| Modelo final | las 650 reseñas | la app |
+| Modelo final | las 1.250 reseñas | la app |

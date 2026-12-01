@@ -27,6 +27,7 @@ En la literatura, la tarea se llama *aspect-category sentiment analysis* (ACSA).
 - **Muestra anotada:** 500 reseñas (100 por cada nivel de estrellas, 8–80 palabras), después de eliminar 2.520 duplicados. Un tercio de las reseñas menciona 2 o más aspectos.
 - **Anotación asistida por LLM y validada por un humano** (detalle más abajo, en [Humano vs. LLM](#humano-vs-llm-validación-de-las-etiquetas)): un LLM (Claude) hizo la primera pasada siguiendo una [guía escrita](docs/guia_anotacion.md). Después revisé a ciegas 100 reseñas (kappa de Cohen de 0,66 a 0,96 según el aspecto), los desacuerdos se convirtieron en reglas nuevas de la guía y se re-anotó todo. La columna `anotador` indica qué filas revisó un humano.
 - **Lote 2, 150 reseñas elegidas a propósito y anotadas por un humano, a ciegas** ([src/lote2.py](src/lote2.py)): 50 candidatas a `atencion` (las detecta una regla de palabras clave), 40 a `descripcion` y 60 donde el modelo duda (*active learning*). Con eso, `atencion` pasó de 28 a 64 menciones y `descripcion` de 68 a 117. Como no es una muestra aleatoria, **solo se usa para entrenar**: todas las métricas se siguen calculando sobre las 500 originales.
+- **Lote 3, 600 reseñas reales con etiquetas "plata"** ([src/lote3.py](src/lote3.py)): la anotación humana es lenta, así que un LLM (Claude) anotó 600 reseñas reales con la guía v3. Se eligieron por incertidumbre del modelo (150), atención expresada con verbos (90), caja dañada vs. producto (70), correspondencia (70), negaciones (70) y al azar (150). Una revisión humana ciega de 50 midió su calidad (ver abajo). Igual que el lote 2, **solo entrena**.
 - **Licencia:** el dataset original de Amazon es de uso académico, así que **el repo no redistribuye el texto de las reseñas**. Solo guarda los `id` y las etiquetas; el texto se descarga de Hugging Face al correr el código.
 - **[Casos difíciles](data/evaluacion/casos_dificiles.csv):** 26 frases escritas a mano con ironía, negaciones, modismos rioplatenses, errores de tipeo y contraste entre aspectos. Sirven como prueba fuera de la distribución del corpus.
 
@@ -47,40 +48,55 @@ En los otros 5 casos se mantuvo el criterio del LLM, y cada decisión quedó reg
 
 Durante la anotación del lote 2 surgieron más casos límite, que quedaron como la **guía v3**. El más importante: **sin experiencia, no se anota**. "Tiene servicio técnico en Madrid", "¿cómo hago con la garantía?" o "me llegó otro producto; si alguien lo encuentra, es muy bueno" no valoran nada que la persona haya vivido con esta compra. También se definió que `descripcion` mide *correspondencia* ("¿llegó lo que compré?", sin importar quién se equivocó) y que una unidad defectuosa con el resto bien va `neu`. Se revisaron las 500 reseñas del lote 1 contra estos criterios (1 corrección).
 
+**Lote 3: el LLM como anotador, medido otra vez.** Revisé a ciegas 50 de las 600 reseñas que anotó el LLM:
+
+| Aspecto | atencion | envio | precio | descripcion | calidad |
+|---|---:|---:|---:|---:|---:|
+| Kappa lote 3 (guía v3, n = 50) | **0.94** | **0.93** | 0.82 | 0.75 | 0.63 |
+| Kappa lote 1 (guía v1, n = 100) | 0.76 | 0.91 | 0.96 | 0.66 | 0.84 |
+
+Atención y descripción, los aspectos más difíciles, mejoraron mucho con la guía v3. Calidad bajó. Al discutir sus 18 desacuerdos aparecieron casos realmente ambiguos (pos vs. neu en valoraciones mixtas) y errores **de los dos lados**, que terminaron en dos aclaraciones de la guía (v3.1): "otro clásico que no te puede faltar" es un elogio general (sin aspecto), pero "es muy fácil de limpiar" sí es calidad; y "como se aprecia en las fotos" suele referirse a las fotos del cliente, no a las de la publicación.
+
 **Efecto en el modelo:** con las etiquetas más consistentes, el F1 de tuplas de TF-IDF pasó de 0,588 ± 0,06 a **0,632 ± 0,03**, con la mitad de varianza entre folds. (No es una comparación exacta, porque cambió el gold, pero muestra que los datos limpios valen tanto como un mejor modelo.)
 
 ## Resultados
 
-Validación cruzada de 5 folds. **Siempre se evalúa sobre las mismas 500 reseñas originales**, con los mismos folds para todos los modelos, estratificados por el aspecto más raro de cada reseña. Las variantes "650" suman el lote 2 **solo al entrenamiento** de cada fold.
+Validación cruzada de 5 folds. **Siempre se evalúa sobre las mismas 500 reseñas originales**, con los mismos folds para todos los modelos, estratificados por el aspecto más raro de cada reseña. La columna "Entrenamiento" indica con cuántas reseñas aprende cada modelo: 500 (solo lote 1), 650 (+ lote 2 humano) o 1.250 (+ lote 3 "plata"). Los lotes extra **solo se suman al entrenamiento** de cada fold.
 
 | Modelo | Entrenamiento | F1 detección (macro) | F1 polaridad (macro) | F1 tuplas (micro) | **F1 tuplas (macro)** | Casos difíciles |
 |---|---|---:|---:|---:|---:|---:|
-| Reglas con palabras clave | — | 0.626 | 0.372 | 0.388 ± 0.05 | 0.405 | 0.386 |
-| TF-IDF + Reg. logística | 500 | 0.660 | 0.555 | 0.628 ± 0.04 | 0.511 | 0.448 |
-| TF-IDF + Reg. logística | 650 | 0.739 | 0.564 | 0.635 ± 0.04 | 0.560 | **0.493** |
-| BETO fine-tuned | 500 | 0.677 | **0.683** | **0.712 ± 0.03** | 0.552 | 0.381 |
-| BETO + umbrales + regla (híbrido) | 500 | 0.748 | **0.683** | 0.710 ± 0.04 | 0.609 | 0.424 |
-| BETO fine-tuned | 650 | 0.756 | 0.671 | 0.705 ± 0.06 | 0.614 | 0.431 |
-| **BETO + umbrales + regla (híbrido)** | **650** | **0.760** | 0.671 | 0.698 ± 0.05 | **0.619** | 0.485 |
-| RoBERTuito fine-tuned | 650 | 0.717 | 0.680 | 0.706 ± 0.05 | 0.601 | 0.355 |
+| Reglas con palabras clave | — | 0.626 | 0.372 | 0.388 ± 0.05 | 0.405 | 0.364 |
+| TF-IDF + Reg. logística | 500 | 0.660 | 0.555 | 0.628 ± 0.04 | 0.511 | 0.437 |
+| TF-IDF + Reg. logística | 1.250 | 0.798 | 0.608 | 0.671 ± 0.05 | 0.636 | 0.505 |
+| BETO fine-tuned | 500 | 0.677 | 0.683 | 0.712 ± 0.03 | 0.552 | 0.353 |
+| BETO + umbrales + regla (híbrido) | 500 | 0.748 | 0.683 | 0.710 ± 0.04 | 0.609 | 0.396 |
+| BETO fine-tuned | 650 | 0.756 | 0.671 | 0.705 ± 0.06 | 0.614 | 0.432 |
+| BETO + umbrales + regla (híbrido) | 650 | 0.760 | 0.671 | 0.698 ± 0.05 | 0.619 | 0.467 |
+| **BETO fine-tuned** | **1.250** | **0.805** | **0.731** | **0.769 ± 0.05** | **0.710** | 0.432 |
+| BETO + umbrales + regla (híbrido) | 1.250 | 0.797 | **0.731** | 0.760 ± 0.04 | 0.691 | 0.418 |
+| RoBERTuito fine-tuned | 1.250 | 0.801 | 0.689 | 0.752 ± 0.03 | 0.679 | 0.522 |
+| RoBERTuito + umbrales + regla (híbrido) | 1.250 | 0.798 | 0.689 | 0.749 ± 0.03 | 0.679 | **0.559** |
 
-La tabla completa, con SBERT y todas las variantes de RoBERTuito, está en [reports/resultados.md](reports/resultados.md).
+La tabla completa (SBERT y todas las variantes) está en [reports/resultados.md](reports/resultados.md).
 
 - **Detección:** ¿el aspecto se menciona? Es un F1 binario por aspecto, promediado.
 - **Polaridad:** pos/neg/neu sobre los aspectos que sí se mencionan. Mide el segundo paso aislado de los errores del primero.
 - **Tuplas (micro):** F1 sobre pares (aspecto, polaridad). Es la métrica de punta a punta estándar, pero está dominada por `calidad`, que es el 64 % de las tuplas.
 - **Tuplas (macro):** el mismo F1 calculado por aspecto y promediado. Cada área del negocio pesa lo mismo, que es lo que importa en el dashboard: una queja de posventa vale tanto como una de calidad.
+- **Casos difíciles:** 33 frases escritas a mano (ironía, negaciones, modismos, errores reportados al usar la app).
 
 ![F1 de detección por aspecto](reports/figuras/det_f1_por_aspecto.png)
 
 ### Qué muestran los números
 
-1. **El fine-tuning entiende mejor qué se dice de cada aspecto.** La polaridad pasa de 0,56 (TF-IDF) a 0,68 (BETO). En "Funciona de diez, aunque el envío tardó", TF-IDF no detecta el envío, y BETO acierta calidad pos y envío neg.
+1. **El fine-tuning entiende mejor qué se dice de cada aspecto.** Con las mismas 500 reseñas, la polaridad pasa de 0,56 (TF-IDF) a 0,68 (BETO). En "Funciona de diez, aunque el envío tardó", TF-IDF no detecta el envío, y BETO acierta calidad pos y envío neg.
 2. **Con pocos ejemplos, el transformer no alcanza.** En `atencion`, con 28 reseñas, BETO detecta con F1 0,24, mientras que una regla de palabras clave llega a 0,63 con cero ejemplos.
-3. **El parche y los datos llegan al mismo lugar.** El híbrido (umbrales + regla, sin datos nuevos) lleva el F1 de tuplas macro de 0,55 a **0,61**. Las 150 reseñas dirigidas, sin parche, lo llevan a **0,61** también. Pero no mejoran lo mismo: el parche rinde más en `atencion` (0,58 contra 0,50), donde la regla es muy buena, y los datos rinden más en `descripcion` (0,60 contra 0,50), donde no hay una regla simple que funcione. Combinados dan 0,62. Una vez que hay datos, el parche suma poco. Otra ventaja de los datos: mejoran a **todos** los modelos (TF-IDF macro 0,51 → 0,56; RoBERTuito 0,49 → 0,60), mientras que el parche hay que diseñarlo para cada caso.
-4. **Elegir la métrica es parte del problema.** En el F1 micro, ni el híbrido ni los datos nuevos parecen aportar (todo queda en ~0,70), porque ese promedio lo domina `calidad`. En el macro se ve la mejora real. (Agregué la métrica macro después de verlo; está calculada igual para todos los modelos.)
-5. **Validación cruzada no es lo mismo que generalizar.** En los 26 casos difíciles, escritos a mano con ironía y modismos rioplatenses, BETO entrenado con 500 reseñas queda por debajo de TF-IDF (0,38 contra 0,45): "¡Qué maravilla! Se rompió al segundo día" sale como calidad pos. Con el lote 2 la acierta, y el híbrido de 650 sube a 0,49. Son solo 26 frases, así que la estimación es ruidosa.
-6. **Ojo con el ruido.** Corregir **una sola etiqueta** del lote 1 y re-entrenar movió el F1 micro de BETO en ~0,03. Con 500 reseñas, las diferencias menores a ~0,03 no son concluyentes. Cada modelo se entrenó con una sola semilla, y promediar varias es un paso pendiente.
+3. **Parche vs. datos: llegan al mismo lugar.** Con 500 reseñas, el híbrido (umbrales + regla) lleva el F1 macro de 0,55 a 0,61. Sumar las 150 reseñas humanas del lote 2, sin parche, también da 0,61. El parche rinde más en `atencion`; los datos, en `descripcion`.
+4. **Las etiquetas "plata" del LLM dieron el salto más grande.** Con las 600 reseñas del lote 3, BETO pasa a **0,71** de F1 macro (desde 0,61) y a **0,77** de F1 micro (desde 0,71). Es la primera mejora que supera claramente el ruido entre folds. También mejora TF-IDF (0,56 → 0,64) y RoBERTuito (0,60 → 0,68).
+5. **Control: ¿el modelo aprendió la tarea o el estilo del LLM?** 400 de las 500 reseñas de evaluación también las anotó el LLM, así que la mejora podría ser "parecerse al anotador". Evaluando **solo sobre las 100 reseñas revisadas por un humano**, BETO pasa de 0,60 (500) a 0,66 (+ lote 2) y a **0,72** (+ lotes 2 y 3) de F1 macro, y lo mismo pasa con RoBERTuito ([reports/control_estilo_llm.csv](reports/control_estilo_llm.csv)). La mejora es real, no un artefacto del anotador.
+6. **Con suficientes datos, el parche sobra.** Con 1.250 reseñas, el híbrido de BETO queda por debajo del modelo solo (0,69 contra 0,71). Por eso la app usa BETO entrenado con 1.250 reseñas, sin umbrales ni regla. El parche fue útil mientras faltaban datos.
+7. **Validación cruzada no es lo mismo que generalizar.** En los 33 casos difíciles, BETO se estanca en ~0,43, y la mejor fila es RoBERTuito híbrido (0,56), entrenado con tweets y por eso más acostumbrado al lenguaje informal. Sigue fallando una negación concreta: "No me gustó cómo me atendieron" sale como atención **pos**. Ninguna cantidad de reseñas parecidas a las de Amazon lo arregló, y es el próximo problema a resolver.
+8. **Ojo con el ruido.** Cada modelo se entrenó con una sola semilla, y corregir una sola etiqueta llegó a mover el F1 en ~0,03. Las diferencias menores a eso no son concluyentes.
 
 ### Cómo se ajustaron los transformers y el híbrido
 
@@ -102,9 +118,9 @@ pip install -r requirements.txt
 
 python -m src.datos          # descarga el corpus (~45 MB) a data/raw/
 python -m src.eda            # reports/eda.md + figura
-python -m src.baseline       # líneas base (--rapido para saltear SBERT; --lote2 para sumar el lote 2)
-python -m src.finetune       # BETO y RoBERTuito (GPU: ~7 min en una RTX 3080 Ti; CPU: horas). --lote2: con 650
-python -m src.posproceso     # umbrales + regla de atención (--lote2 para los modelos de 650)
+python -m src.baseline       # líneas base (--rapido saltea SBERT; --lote2 / --lote3 suman lotes)
+python -m src.finetune       # BETO y RoBERTuito (GPU: ~7 min en una RTX 3080 Ti; CPU: horas). --lote2: 650 · --lote3: 1.250
+python -m src.posproceso     # umbrales + regla de atención (--lote2 / --lote3 según el modelo)
 python -m src.reporte        # tabla conjunta reports/resultados.md + figura
 pytest -q                    # tests
 streamlit run app/streamlit_app.py
@@ -134,6 +150,7 @@ La app tiene dos pestañas: **una reseña** (etiquetas por aspecto y un gráfico
 │   ├── finetune.py             BETO / RoBERTuito (pares aspecto–reseña)
 │   ├── posproceso.py           umbrales por aspecto + regla de atención (híbrido)
 │   ├── lote2.py                selección dirigida de 150 reseñas (active learning)
+│   ├── lote3.py                600 reseñas con etiquetas "plata" del LLM + revisión humana
 │   └── reporte.py              tabla conjunta + figura
 └── tests/
 ```
@@ -144,7 +161,9 @@ La app tiene dos pestañas: **una reseña** (etiquetas por aspecto y un gráfico
 - [x] **Más datos en los aspectos raros:** lote 2 de 150 reseñas dirigidas y *active learning*, con anotación humana ciega y guía v3.
 - [x] **Fine-tuning de BETO y RoBERTuito** como clasificación de pares aspecto–reseña.
 - [x] **Sistema híbrido:** umbrales por aspecto + regla para `atencion` (F1 tuplas macro 0,53 → 0,60).
-- [ ] **Robustez:** promediar varias semillas (las diferencias < 0,03 hoy no son concluyentes); sumar datos con ironía y variantes rioplatenses.
+- [x] **Etiquetas "plata":** 600 reseñas reales anotadas por un LLM, validadas con una revisión humana ciega (kappa 0,63–0,94) y con un control de "estilo del anotador".
+- [ ] **Negaciones:** "no me gustó cómo me atendieron" sigue fallando; probar datos dirigidos a negaciones o un LLM sin entrenar como juez.
+- [ ] **Robustez:** promediar varias semillas (las diferencias < 0,03 hoy no son concluyentes).
 - [ ] **LLM sin entrenar:** comparar F1, costo y latencia contra el modelo ajustado.
 - [ ] **Deploy** de la app en un Hugging Face Space.
 

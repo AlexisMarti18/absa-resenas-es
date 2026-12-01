@@ -170,12 +170,13 @@ class ParesABSA:
         torch.cuda.empty_cache()
 
 
-def main(claves: list[str], epocas: int, n_folds_usar: int, lote2: bool = False) -> None:
+def main(claves: list[str], epocas: int, n_folds_usar: int, lote2: bool = False, lote3: bool = False) -> None:
+    lote2 = lote2 or lote3
     print(f"device: {DEVICE}" + (f" ({torch.cuda.get_device_name(0)})" if DEVICE == "cuda" else ""))
     df = cargar_anotado()
-    extra = cargar_extra() if lote2 else None             # lote 2: solo se suma al entrenamiento
+    extra = cargar_extra(lote3) if lote2 else None             # lote 2: solo se suma al entrenamiento
     todo = df if extra is None else pd.concat([df, extra], ignore_index=True)
-    sufijo, sfx = (" + lote 2", "_lote2") if lote2 else ("", "")
+    sufijo, sfx = (" + lotes 2 y 3", "_lote3") if lote3 else ((" + lote 2", "_lote2") if lote2 else ("", ""))
     casos = pd.read_csv(ROOT / "data" / "evaluacion" / "casos_dificiles.csv", dtype=str).fillna("")
     salida = REPORTS / "resultados_finetune.csv"
     previas = pd.read_csv(salida) if salida.exists() else pd.DataFrame()
@@ -237,5 +238,6 @@ if __name__ == "__main__":
     ap.add_argument("--epocas", type=int, default=5)
     ap.add_argument("--folds", type=int, default=N_FOLDS, help="cuántos folds correr (1 = prueba rápida)")
     ap.add_argument("--lote2", action="store_true", help="sumar el lote 2 al entrenamiento (se evalúa igual sobre las 500)")
+    ap.add_argument("--lote3", action="store_true", help="sumar los lotes 2 y 3 (etiquetas plata) al entrenamiento")
     a = ap.parse_args()
-    main(a.modelos, a.epocas, a.folds, a.lote2)
+    main(a.modelos, a.epocas, a.folds, a.lote2, a.lote3)

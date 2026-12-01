@@ -1,5 +1,7 @@
 modelo,det_f1_calidad,det_f1_precio,det_f1_envio,det_f1_atencion,det_f1_descripcion,det_f1_macro,pol_f1_macro,pol_acc,tuplas_precision,tuplas_recall,tuplas_f1,tuplas_f1_macro,tuplas_f1_std,casos_tuplas_f1,casos_pol_acc
-BETO + umbrales + regla atención,0.945,0.92,0.794,0.583,0.5,0.748,0.683,0.804,0.706,0.714,0.71,0.609,0.037,0.424,0.576
-RoBERTuito + umbrales + regla atención,0.951,0.887,0.684,0.541,0.5,0.713,0.655,0.796,0.64,0.708,0.672,0.555,0.027,0.464,0.545
-BETO + umbrales + regla atención + lote 2,0.96,0.94,0.759,0.579,0.564,0.76,0.671,0.784,0.693,0.704,0.698,0.619,0.051,0.485,0.606
-RoBERTuito + umbrales + regla atención + lote 2,0.958,0.889,0.783,0.53,0.554,0.743,0.68,0.802,0.678,0.723,0.7,0.617,0.034,0.444,0.606
+BETO + umbrales + regla atención,0.945,0.92,0.794,0.583,0.5,0.748,0.683,0.804,0.706,0.714,0.71,0.609,0.037,0.396,0.556
+RoBERTuito + umbrales + regla atención,0.951,0.887,0.684,0.541,0.5,0.713,0.655,0.796,0.64,0.708,0.672,0.555,0.027,0.42,0.533
+BETO + umbrales + regla atención + lote 2,0.96,0.94,0.759,0.579,0.564,0.76,0.671,0.784,0.693,0.704,0.698,0.619,0.051,0.467,0.578
+RoBERTuito + umbrales + regla atención + lote 2,0.958,0.889,0.783,0.53,0.554,0.743,0.68,0.802,0.678,0.723,0.7,0.617,0.034,0.413,0.578
+BETO + umbrales + regla atención + lotes 2 y 3,0.971,0.935,0.882,0.603,0.594,0.797,0.731,0.837,0.744,0.776,0.76,0.691,0.037,0.418,0.556
+RoBERTuito + umbrales + regla atención + lotes 2 y 3,0.973,0.927,0.814,0.579,0.698,0.798,0.689,0.831,0.742,0.757,0.749,0.679,0.033,0.559,0.622

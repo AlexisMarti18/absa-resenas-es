@@ -22,16 +22,21 @@ ASP = list(ASPECTOS)
 st.set_page_config(page_title="Reseñas por aspecto", page_icon="🛒", layout="wide")
 
 
-AJUSTADOS = {"BETO híbrido (650 reseñas)": "beto_lote2", "RoBERTuito híbrido (650 reseñas)": "robertuito_lote2",
-             "BETO híbrido (500 reseñas)": "beto", "RoBERTuito híbrido (500 reseñas)": "robertuito"}
-DISPONIBLES = [n for n, c in AJUSTADOS.items() if (MODELS / "finetuned" / c / "absa_config.json").exists()]
+# nombre visible -> (carpeta del modelo, ¿aplicar umbrales + regla?). Con 1.250 reseñas el parche ya no suma.
+AJUSTADOS = {"BETO (1.250 reseñas)": ("beto_lote3", False), "RoBERTuito (1.250 reseñas)": ("robertuito_lote3", False),
+             "BETO híbrido (650 reseñas)": ("beto_lote2", True), "BETO híbrido (500 reseñas)": ("beto", True)}
+DISPONIBLES = [n for n, (c, _) in AJUSTADOS.items() if (MODELS / "finetuned" / c / "absa_config.json").exists()]
 
 
 @st.cache_resource(show_spinner="Preparando el modelo…")
 def modelo(rep: str):
     if rep in AJUSTADOS:
         from src.finetune import ParesABSA
-        return ParesABSA.cargar(MODELS / "finetuned" / AJUSTADOS[rep])
+        carpeta, hibrido = AJUSTADOS[rep]
+        m = ParesABSA.cargar(MODELS / "finetuned" / carpeta)
+        if not hibrido:
+            m.posproceso = None
+        return m
     df = cargar_anotado()
     return ClasificadorABSA(SbertRep if rep == "SBERT" else TfidfRep).fit(df.texto, df)
 

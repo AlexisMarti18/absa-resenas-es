@@ -1,0 +1,6 @@
+aspecto,kappa,acuerdo_%,menciones_humano,menciones_llm
+calidad,0.626,74.0,42,41
+precio,0.818,94.0,9,10
+envio,0.929,98.0,8,8
+atencion,0.939,98.0,10,9
+descripcion,0.75,88.0,16,14

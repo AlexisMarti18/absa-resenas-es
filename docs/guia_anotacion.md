@@ -20,11 +20,11 @@ Cada reseña recibe, para cada uno de los 5 aspectos, una de estas etiquetas:
 | `precio` | precio, relación calidad-precio, "barato", "caro", "vale lo que cuesta" | "por este precio no se puede pedir más" → pos |
 | `envio` | demora, si llegó o no, estado del paquete, embalaje y preparación del paquete, mensajería | "llegó antes de lo previsto" → pos · "caja destrozada" → neg |
 | `atencion` | vendedor, devoluciones, reembolsos, garantía, respuestas a reclamos, gestos del vendedor | "me devolvieron el dinero sin problemas" → pos |
-| `descripcion` | **correspondencia: ¿llegó lo que compré?** talla o medidas vs. lo indicado, color/fotos, compatibilidad anunciada, unidades o accesorios faltantes, producto equivocado (sea error de la publicación o del pedido), falsificaciones, prestaciones anunciadas que no tiene | "talla más pequeña de lo indicado" → neg · "tal cual la foto" → pos |
+| `descripcion` | **correspondencia: ¿llegó lo que compré?** talla o medidas vs. lo indicado, color/fotos **de la publicación** (no las que adjunta el cliente: "como se aprecia en las fotos"), compatibilidad anunciada, unidades o accesorios faltantes, producto equivocado (sea error de la publicación o del pedido), falsificaciones, prestaciones anunciadas que no tiene | "talla más pequeña de lo indicado" → neg · "tal cual la foto" → pos |
 
 ## Reglas
 
-1. **Se anota lo explícito.** "Muy bueno, lo recomiendo" no menciona ningún aspecto: todas las celdas quedan vacías. No supongas lo que la reseña no dice (p. ej., que la publicación aclaraba algo).
+1. **Se anota lo explícito.** "Muy bueno, lo recomiendo", "otro clásico que no te puede faltar" o "seguro que le va a gustar" no mencionan ningún aspecto: todas las celdas quedan vacías. No supongas lo que la reseña no dice (p. ej., que la publicación aclaraba algo). En cambio, una virtud o falla concreta del producto sí es `calidad`, aunque no diga la palabra: "es muy fácil limpiar los cristales con este aparato" → `calidad: pos`.
 2. **"Lo devolví"** solo cuenta como `atencion` si se valora el proceso ("la devolución fue fácil"). Si solo explica la causa ("lo devolví porque no funcionaba") → `calidad: neg`.
 3. **No funciona / llegó roto:** "no funciona", "llegó fundido", "no prende" → `calidad` (falla del producto, aunque se note al abrir la caja); "llegó roto/golpeado/aplastado/con arañazos" → `envio` (daño del viaje).
 4. **Piezas que faltan.** Unidades o accesorios que se anunciaron como incluidos ("pedí dos y llegó uno", "falta el control remoto", "no trae el cargador") → `descripcion`. Una pieza **del propio producto** mal armada o ausente ("la tapa de las pilas venía sin tornillo") → `calidad`.
@@ -43,4 +43,5 @@ Cada reseña recibe, para cada uno de los 5 aspectos, una de estas etiquetas:
 
 - **v1:** guía inicial; el LLM anotó las 500 reseñas.
 - **v2:** reglas 4, 6, 7, 8 y 9 agregadas o precisadas a partir de los desacuerdos con la revisión humana ciega de 100 reseñas (ver [reports/acuerdo.md](../reports/acuerdo.md)).
+- **v3.1:** dos aclaraciones tras la revisión humana del lote 3: elogio general vs. calidad implícita (regla 1) y fotos del cliente vs. de la publicación (tabla de aspectos).
 - **v3:** surgió de las dudas durante la anotación humana del lote 2 (150 reseñas): reglas 10–12, `descripcion` como "correspondencia", "llegó fundido" → calidad, unidad defectuosa → neu, preparación del paquete → envío, talla "viene grande" vs. "me queda grande". Se revisaron las 500 reseñas del lote 1 contra estos criterios (1 corrección).

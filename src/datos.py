@@ -53,13 +53,16 @@ def cargar_anotado() -> pd.DataFrame:
     return df
 
 
-def cargar_extra() -> pd.DataFrame:
-    """Lote 2 (150 reseñas elegidas para aspectos raros, anotación humana). Solo para ENTRENAR:
-    no es una muestra aleatoria, así que no entra en la evaluación."""
-    etiquetas = pd.read_csv(DATA_ANOT / "lote2_humano.csv", dtype=str).fillna("")
-    df = etiquetas.join(cargar_split("train").set_index("id"), on="id", how="left")
-    df["anotador"] = "humano"
-    return df
+def cargar_extra(lote3: bool = False) -> pd.DataFrame:
+    """Lotes extra, solo para ENTRENAR (no son muestras aleatorias, no entran en la evaluación):
+    lote 2 = 150 reseñas dirigidas con anotación humana; lote 3 = 600 reseñas reales con etiquetas
+    "plata" de un LLM (guía v3)."""
+    textos = cargar_split("train").set_index("id")
+    partes = []
+    for archivo, anotador in [("lote2_humano.csv", "humano")] + ([("lote3_llm.csv", "llm")] if lote3 else []):
+        e = pd.read_csv(DATA_ANOT / archivo, dtype=str).fillna("")
+        partes.append(e.join(textos, on="id", how="left").assign(anotador=anotador))
+    return pd.concat(partes, ignore_index=True)
 
 
 if __name__ == "__main__":

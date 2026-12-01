@@ -51,13 +51,13 @@ def candidatas() -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
-def incertidumbre(textos: list[str]) -> np.ndarray:
+def incertidumbre(textos: list[str], carpeta_modelo: str = "beto") -> np.ndarray:
     """Distancia mínima (sobre aspectos) entre P(ausente) y el umbral del aspecto: menor = más dudosa."""
     import json
 
     from src import posproceso as pp
     from src.finetune import ParesABSA
-    carpeta = MODELS / "finetuned" / "beto"
+    carpeta = MODELS / "finetuned" / carpeta_modelo
     m = ParesABSA.cargar(carpeta)
     u = np.array([json.load(open(carpeta / "posproceso.json", encoding="utf-8"))["umbrales"][a] for a in ASP])
     p_ausente = pp.softmax(m.logits(textos))[:, :, 0]

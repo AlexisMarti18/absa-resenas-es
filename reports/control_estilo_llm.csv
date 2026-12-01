@@ -1,0 +1,13 @@
+modelo,entrenamiento,evaluado en,tuplas_micro,tuplas_macro,pol_macro
+beto,500,100 humanas,0.72,0.596,0.706
+beto,500,400 LLM,0.71,0.54,0.673
+beto,+ lote 2 (humano),100 humanas,0.744,0.662,0.744
+beto,+ lote 2 (humano),400 LLM,0.695,0.599,0.647
+beto,+ lotes 2 y 3 (plata),100 humanas,0.779,0.715,0.774
+beto,+ lotes 2 y 3 (plata),400 LLM,0.766,0.71,0.716
+robertuito,500,100 humanas,0.654,0.468,0.67
+robertuito,500,400 LLM,0.695,0.488,0.643
+robertuito,+ lote 2 (humano),100 humanas,0.695,0.587,0.69
+robertuito,+ lote 2 (humano),400 LLM,0.709,0.603,0.674
+robertuito,+ lotes 2 y 3 (plata),100 humanas,0.767,0.718,0.709
+robertuito,+ lotes 2 y 3 (plata),400 LLM,0.749,0.671,0.679

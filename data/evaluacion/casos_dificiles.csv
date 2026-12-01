@@ -25,3 +25,10 @@ texto,calidad,precio,envio,atencion,descripcion,fenomeno,origen
 "Lo devolví porque no prendía.",neg,,,,,devolución por falla (regla 2),nuevo
 "Muy buena compra, la volvería a hacer.",,,,,,valoración general sin aspecto,nuevo
 "La tela es finita, parece de papel, pero por dos mangos qué querés.",neg,neu,,,,coloquial + contraste,nuevo
+"Me llegó el pedido correspondiente aunque la caja estaba dañana pero el pedido estaba bien, y no me gusto como me atendieron del negocio.",,,neg,neg,pos,atención negada con verbo + contraste + typo,usuario
+"Me llegó el pedido correspondiente aunque la caja estaba dañana pero el pedido estaba bien.",,,neg,,pos,caja dañada vs producto bien + typo,usuario
+"No me gustó cómo me atendieron.",,,,neg,,atención con verbo negada,variante
+"Me atendieron muy mal cuando reclamé.",,,,neg,,atención con verbo,variante
+"El trato del vendedor fue impecable, me respondió enseguida.",,,,pos,,atención con 'trato',variante
+"La caja vino aplastada pero el producto llegó intacto y funciona perfecto.",pos,,neg,,,caja dañada vs producto bien,variante
+"Es exactamente el modelo que pedí, aunque tardó más de lo prometido.",,,neg,,pos,correspondencia positiva + demora,variante
