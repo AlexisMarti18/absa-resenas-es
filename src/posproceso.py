@@ -110,8 +110,9 @@ def evaluar_variantes(clave: str, df: pd.DataFrame, casos: pd.DataFrame, sfx: st
     return filas, umbrales_todo
 
 
-def main(lote2: bool = False, lote3: bool = False) -> None:
-    sufijo, sfx = (" + lotes 2 y 3", "_lote3") if lote3 else ((" + lote 2", "_lote2") if lote2 else ("", ""))
+def main(lote2: bool = False, lote3: bool = False, lote4: bool = False) -> None:
+    sufijo, sfx = ((" + lotes 2 a 4", "_lote4") if lote4 else (" + lotes 2 y 3", "_lote3") if lote3
+                   else (" + lote 2", "_lote2") if lote2 else ("", ""))
     df = cargar_anotado()
     casos = pd.read_csv(ROOT / "data" / "evaluacion" / "casos_dificiles.csv", dtype=str).fillna("")
     todas, umbrales = [], {}
@@ -151,5 +152,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--lote2", action="store_true")
     ap.add_argument("--lote3", action="store_true")
+    ap.add_argument("--lote4", action="store_true")
     a = ap.parse_args()
-    main(a.lote2, a.lote3)
+    main(a.lote2, a.lote3, a.lote4)

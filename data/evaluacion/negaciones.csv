@@ -1,0 +1,44 @@
+par,tipo,aspecto,esperado,texto
+1,afirmada,calidad,pos,Me gustó mucho la calidad del producto.
+1,negada,calidad,neg,No me gustó para nada la calidad del producto.
+2,afirmada,calidad,pos,Funciona bien.
+2,negada,calidad,neg,No funciona bien.
+3,afirmada,calidad,pos,El material es resistente.
+3,negada,calidad,neg,El material no es nada resistente.
+4,afirmada,calidad,pos,Quedé contento con cómo funciona.
+4,negada,calidad,neg,No quedé contento con cómo funciona.
+5,afirmada,precio,pos,El precio me pareció justo.
+5,negada,precio,neg,El precio no me pareció nada justo.
+6,afirmada,precio,pos,Vale lo que cuesta.
+6,negada,precio,neg,No vale lo que cuesta.
+7,afirmada,envio,pos,El envío fue rápido.
+7,negada,envio,neg,El envío no fue nada rápido.
+8,afirmada,envio,pos,Llegó a tiempo.
+8,negada,envio,neg,No llegó a tiempo.
+9,afirmada,envio,pos,Me gustó cómo vino embalado.
+9,negada,envio,neg,No me gustó cómo vino embalado.
+10,afirmada,atencion,pos,Me gustó cómo me atendieron.
+10,negada,atencion,neg,No me gustó cómo me atendieron.
+11,afirmada,atencion,pos,Me atendieron bien.
+11,negada,atencion,neg,No me atendieron bien.
+12,afirmada,atencion,pos,El vendedor me respondió enseguida.
+12,negada,atencion,neg,El vendedor nunca me respondió.
+13,afirmada,atencion,pos,Quedé conforme con el trato del vendedor.
+13,negada,atencion,neg,No quedé conforme con el trato del vendedor.
+14,afirmada,atencion,pos,La devolución fue fácil.
+14,negada,atencion,neg,La devolución no fue nada fácil.
+15,afirmada,atencion,pos,Me gustó la atención del negocio.
+15,negada,atencion,neg,No me gustó la atención del negocio.
+16,afirmada,descripcion,pos,Es igual que en la foto.
+16,negada,descripcion,neg,No es igual que en la foto.
+17,afirmada,descripcion,pos,Es el modelo que pedí.
+17,negada,descripcion,neg,No es el modelo que pedí.
+18,afirmada,descripcion,pos,La talla corresponde con la indicada.
+18,negada,descripcion,neg,La talla no corresponde con la indicada.
+19,afirmada,descripcion,pos,Coincide con la descripción.
+19,negada,descripcion,neg,No coincide con la descripción.
+20,negada_de_negativo,envio,pos,No tuve ningún problema con el envío.
+21,negada_de_negativo,calidad,pos,Nunca tuve problemas con el producto.
+22,negada_de_negativo,atencion,pos,El vendedor no tardó nada en responder.
+23,negada_de_negativo,precio,pos,No es nada caro para lo que ofrece.
+24,negada_de_negativo,descripcion,pos,No le faltaba ninguna pieza de las que dice la publicación.

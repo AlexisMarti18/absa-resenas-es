@@ -23,7 +23,8 @@ st.set_page_config(page_title="Reseñas por aspecto", page_icon="🛒", layout="
 
 
 # nombre visible -> (carpeta del modelo, ¿aplicar umbrales + regla?). Con 1.250 reseñas el parche ya no suma.
-AJUSTADOS = {"BETO (1.250 reseñas)": ("beto_lote3", False), "RoBERTuito (1.250 reseñas)": ("robertuito_lote3", False),
+AJUSTADOS = {"BETO (1.450 reseñas)": ("beto_lote4", False), "RoBERTuito (1.450 reseñas)": ("robertuito_lote4", False),
+             "BETO (1.250 reseñas)": ("beto_lote3", False),
              "BETO híbrido (650 reseñas)": ("beto_lote2", True), "BETO híbrido (500 reseñas)": ("beto", True)}
 DISPONIBLES = [n for n, (c, _) in AJUSTADOS.items() if (MODELS / "finetuned" / c / "absa_config.json").exists()]
 

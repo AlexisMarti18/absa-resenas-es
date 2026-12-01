@@ -49,11 +49,12 @@ def validacion_cruzada(fabrica, df: pd.DataFrame, extra: pd.DataFrame | None = N
     return pred, pred_pol, pd.DataFrame(por_fold)
 
 
-def main(rapido: bool, lote2: bool = False, lote3: bool = False) -> None:
+def main(rapido: bool, lote2: bool = False, lote3: bool = False, lote4: bool = False) -> None:
+    lote3 = lote3 or lote4
     lote2 = lote2 or lote3
     df = cargar_anotado()
-    extra = cargar_extra(lote3) if lote2 else None
-    sufijo = " + lotes 2 y 3" if lote3 else (" + lote 2" if lote2 else "")
+    extra = cargar_extra(lote3, lote4) if lote2 else None
+    sufijo = " + lotes 2 a 4" if lote4 else " + lotes 2 y 3" if lote3 else (" + lote 2" if lote2 else "")
     todo = df if extra is None else pd.concat([df, extra], ignore_index=True)
     casos = pd.read_csv(ROOT / "data" / "evaluacion" / "casos_dificiles.csv", dtype=str).fillna("")
 
@@ -109,5 +110,6 @@ if __name__ == "__main__":
     ap.add_argument("--rapido", action="store_true")
     ap.add_argument("--lote2", action="store_true", help="sumar el lote 2 al entrenamiento")
     ap.add_argument("--lote3", action="store_true", help="sumar los lotes 2 y 3 al entrenamiento")
+    ap.add_argument("--lote4", action="store_true", help="sumar los lotes 2, 3 y 4 al entrenamiento")
     a = ap.parse_args()
-    main(a.rapido, a.lote2, a.lote3)
+    main(a.rapido, a.lote2, a.lote3, a.lote4)
