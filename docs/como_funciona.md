@@ -94,19 +94,24 @@ La tabla del README compara cinco enfoques. Se diferencian en **dos cosas**:
 
 ```mermaid
 %%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 12}, "themeVariables": {"fontFamily": "arial"}}}%%
-flowchart LR
+flowchart TB
     subgraph R["Reglas"]
+        direction LR
         R1["Reseña"] --> R2["Buscar palabras clave<br/>escritas a mano"] --> R3["Aspectos"]
     end
     subgraph T["TF-IDF + Reg. logística"]
+        direction LR
         T1["Reseña"] --> T2["TF-IDF<br/>cuenta palabras"] --> T3["Reg. logística<br/>🔧 se entrena"] --> T4["Aspectos"]
     end
     subgraph S["SBERT + Reg. logística"]
+        direction LR
         S1["Reseña"] --> S2["SBERT<br/>🧊 pre-entrenado, congelado"] --> S3["Reg. logística<br/>🔧 se entrena"] --> S4["Aspectos"]
     end
     subgraph B["BETO / RoBERTuito fine-tuned"]
+        direction LR
         B1["Pregunta + reseña"] --> B2["Transformer completo<br/>🔧 se re-entrena todo"] --> B3["Aspectos"]
     end
+    R ~~~ T ~~~ S ~~~ B
 ```
 
 🧊 = viene entrenado por otros y **no** se toca · 🔧 = se entrena con nuestras reseñas
