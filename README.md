@@ -1,5 +1,11 @@
 # ¿De qué se quejan tus clientes? — Análisis de reseñas por aspecto en español
 
+**Lee reseñas de compras online y dice de qué se queja (o qué elogia) cada cliente: la calidad, el precio, el envío, la atención o si el producto era el de la publicación.**
+
+<p align="center"><img src="assets/demo_app.gif" width="820" alt="Demo de la app: se escriben dos reseñas, aparecen los aspectos detectados y las palabras que pesaron, y después un dashboard de quejas"></p>
+
+<p align="center"><sub>Demo de la app: dos reseñas analizadas en vivo y un dashboard de quejas por aspecto · <a href="assets/demo_app.mp4">ver en MP4</a></sub></p>
+
 Un vendedor online recibe cientos de reseñas. Saber que una es "negativa" no le alcanza: necesita saber **qué** está fallando para que actúe el área correcta. Este proyecto toma cada reseña y detecta qué **aspectos** menciona y con qué **polaridad**:
 
 > "Muy buena calidad, pero el envío tardó dos semanas y la caja llegó rota."
@@ -15,7 +21,8 @@ Un vendedor online recibe cientos de reseñas. Saber que una es "negativa" no le
 
 En la literatura, la tarea se llama *aspect-category sentiment analysis* (ACSA).
 
-<p align="center"><img src="assets/demo.gif" width="420" alt="Demo del proyecto en 30 segundos"></p>
+<p align="center"><img src="assets/demo.gif" width="420" alt="El proyecto en 30 segundos"></p>
+<p align="center"><sub>El proyecto en 30 segundos</sub></p>
 
 ![Polaridad de cada aspecto según las estrellas](reports/figuras/aspectos_por_estrellas.png)
 
@@ -148,8 +155,6 @@ python -m src.reporte        # tabla conjunta reports/resultados.md + figura
 pytest -q                    # tests
 streamlit run app/streamlit_app.py
 ```
-
-<p align="center"><img src="assets/demo_app.gif" width="760" alt="Demo de la app: dos reseñas analizadas por aspecto y el dashboard"></p>
 
 La app tiene tres pestañas, con gráficos de Plotly ([app/graficos.py](app/graficos.py)):
 - **Una reseña:** ejemplos para probar, las etiquetas por aspecto, **qué palabras pesaron** en cada respuesta (gradientes integrados, [src/explicar.py](src/explicar.py)) y qué tan seguro está el modelo.
