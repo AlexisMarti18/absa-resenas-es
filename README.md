@@ -1,5 +1,14 @@
 # ¿De qué se quejan tus clientes? — Análisis de reseñas por aspecto en español
 
+<p align="left">
+  <img src="https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white&labelColor=555" alt="Python 3.13">
+  <img src="https://img.shields.io/badge/PyTorch-2.15-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white&labelColor=555" alt="PyTorch 2.15">
+  <img src="https://img.shields.io/badge/Transformers-5.24-FFD21E?style=for-the-badge&logo=huggingface&logoColor=white&labelColor=555" alt="Hugging Face Transformers 5.24">
+  <img src="https://img.shields.io/badge/scikit--learn-1.9-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white&labelColor=555" alt="scikit-learn 1.9">
+  <img src="https://img.shields.io/badge/Streamlit-1.67-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white&labelColor=555" alt="Streamlit 1.67">
+  <img src="https://img.shields.io/badge/Plotly-7.2-3F4F75?style=for-the-badge&logo=plotly&logoColor=white&labelColor=555" alt="Plotly 7.2">
+</p>
+
 **Lee reseñas de compras online y dice de qué se queja (o qué elogia) cada cliente: la calidad, el precio, el envío, la atención o si el producto era el de la publicación.**
 
 <p align="center"><img src="assets/demo_app.gif" width="820" alt="Demo de la app: se escriben dos reseñas, aparecen los aspectos detectados y las palabras que pesaron, y después un dashboard de quejas"></p>
